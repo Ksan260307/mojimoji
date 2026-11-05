@@ -81,7 +81,10 @@ namespace Mojimoji
                 cam.Target = Center + new Vector3(0, 1.1f, 2.5f);
                 cam.Yaw = Mathf.Sin(_t * 0.18f) * 18f;
                 cam.Pitch = 9f + Mathf.Sin(_t * 0.13f) * 3f;
-                cam.Distance = 12.5f;
+                // たて長の画面では、4 文字が おさまるように うしろへ
+                float aspect = cam.Cam != null ? cam.Cam.aspect : 1.6f;
+                cam.Distance = 12.5f * Mathf.Max(1f, 1.25f / Mathf.Max(0.3f, aspect));
+                cam.MaxDistance = Mathf.Max(48f, cam.Distance);
             }
             Place(Time.deltaTime);
         }

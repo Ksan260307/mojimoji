@@ -128,12 +128,14 @@ namespace Mojimoji
             _title.text = "だれが かく？";
             _authorChip.style.display = DisplayStyle.None;
             _body.Clear();
+            var center = new VisualElement();
+            center.style.flexGrow = 1;
+            center.style.justifyContent = Justify.Center;
             var wrap = new VisualElement();
             wrap.style.flexDirection = FlexDirection.Row;
             wrap.style.flexWrap = Wrap.Wrap;
             wrap.style.justifyContent = Justify.Center;
-            wrap.style.alignContent = Align.Center;
-            wrap.style.flexGrow = 1;
+            center.Add(wrap);
             foreach (var a in App.Settings.authors)
             {
                 var author = a;
@@ -149,7 +151,7 @@ namespace Mojimoji
                 Ui.ButtonLabel(b).style.fontSize = 48;
                 wrap.Add(b);
             }
-            _body.Add(wrap);
+            _body.Add(center);
             var hint = Ui.Text("なまえは、おうちのひとが「せってい」で ふやせます", 26, new Color32(140, 120, 150, 255));
             hint.style.alignSelf = Align.Center;
             hint.style.marginBottom = 30;

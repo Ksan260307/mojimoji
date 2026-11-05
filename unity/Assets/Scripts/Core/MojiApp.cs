@@ -99,7 +99,8 @@ namespace Mojimoji
             UpdatePanelScale(true);
             ApplyQuality();
             UI = new MojiUI(this, Document.rootVisualElement);
-            Director.Toast += (t, c) => UI.Toast(t, c);
+            // 牧場の おしらせは、牧場を見ているときだけ（書く・ずかん・せってい・タイトルの上には出さない）
+            Director.Toast += (t, c) => { if (!UI.ScreenOpen) UI.Toast(t, c); };
             Director.SelectionChanged += c => UI.Profile.ShowCreature(c);
             Cam.IsOverUi = UI.IsOverUi;
             Cam.Tapped += OnTap;

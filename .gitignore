@@ -27,6 +27,8 @@ unity/Assets/AssetStoreTools*
 unity/sysinfo.txt
 unity/crashlytics-build.properties
 unity/Assets/InitTestScene*
+# Unity が生成するもの（Burst の WebGL ビルド）
+unity/Data/
 
 # Blender
 *.blend1

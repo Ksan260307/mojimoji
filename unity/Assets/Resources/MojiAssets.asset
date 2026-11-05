@@ -37,22 +37,18 @@ MonoBehaviour:
     prefab: {fileID: 919132149155446097, guid: 8b1ef9da9b55bdb40b12c038b28a1234, type: 3}
   - name: Hay_Square
     prefab: {fileID: 919132149155446097, guid: e5cac9a426985bd4e900f80a8d469f41, type: 3}
-  - name: Moji_Cheek
-    prefab: {fileID: 919132149155446097, guid: 5e86fc6766b5d874892707addf3ae19c, type: 3}
   - name: Moji_Crown
     prefab: {fileID: 919132149155446097, guid: 0082c7b3cf6fd2c498eae94b86b3a37e, type: 3}
-  - name: Moji_Eye
-    prefab: {fileID: 919132149155446097, guid: 815486a36a34f7141bce60a774f071be, type: 3}
-  - name: Moji_Foot
-    prefab: {fileID: 919132149155446097, guid: 7e293cde786a6a545b11868ca21e160d, type: 3}
-  - name: Moji_Hand
-    prefab: {fileID: 919132149155446097, guid: 4ee8302a0ef019246a64fa710de921ac, type: 3}
-  - name: Moji_Mouth_Open
-    prefab: {fileID: 919132149155446097, guid: 4ee375a1cdcd9aa4c838cadb2f1feeea, type: 3}
-  - name: Moji_Mouth_Smile
-    prefab: {fileID: 919132149155446097, guid: 179a77a59d2ce694a93c157b233ac756, type: 3}
+  - name: Moji_Drop
+    prefab: {fileID: 919132149155446097, guid: 3ad9b1e65d4ead8458b259cdbcea33cf, type: 3}
+  - name: Moji_Heart
+    prefab: {fileID: 919132149155446097, guid: 1ddc9aeda6529d946ad6a79b90dbc96b, type: 3}
+  - name: Moji_Note
+    prefab: {fileID: 919132149155446097, guid: 0a2ff8c772598e14fabfd25f4b577744, type: 3}
   - name: Moji_Star
     prefab: {fileID: 919132149155446097, guid: 28d51ee4baa4d1b43853effb39b402f2, type: 3}
+  - name: Moji_Zz
+    prefab: {fileID: 919132149155446097, guid: b2e2942da9654e2419e03452444a9d77, type: 3}
   - name: Pond_Rim
     prefab: {fileID: 919132149155446097, guid: c29e9335088383f4080b155b0696be01, type: 3}
   - name: Pond_Water

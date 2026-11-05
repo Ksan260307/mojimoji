@@ -1,6 +1,7 @@
 """
-もじっこ の部品のテスト（Blender の中で動かす）
+もじっこ の かざり・きもちの しるし のテスト（Blender の中で動かす）
   blender -b --factory-startup --python-exit-code 1 --python blender/tests/test_moji_parts.py
+もじっこ には 顔や手足を つけない（部品は おうかん と、きもちの しるし だけ）。
 """
 import math
 import os
@@ -17,6 +18,7 @@ import build_moji_parts as parts  # noqa: E402
 import moji_common as mc  # noqa: E402
 
 FAILS = []
+EXPECTED = ("Moji_Crown", "Moji_Star", "Moji_Heart", "Moji_Note", "Moji_Drop", "Moji_Zz")
 
 
 def check(cond, msg):
@@ -29,30 +31,26 @@ def main():
     out = tempfile.mkdtemp()
     obs = mc.run(parts.MAKERS, "moji_parts_test.blend", out, os.path.join(out, "moji_parts_test.blend"))
     by = {o.name: o for o in obs}
-    for n in ("Moji_Eye", "Moji_Mouth_Smile", "Moji_Mouth_Open", "Moji_Cheek", "Moji_Hand", "Moji_Foot", "Moji_Crown", "Moji_Star"):
-        check(n in by, f"{n} がない")
+    check(set(by) == set(EXPECTED), f"部品は {EXPECTED} だけ（顔・手足はない）: {sorted(by)}")
+    for n in EXPECTED:
         check(os.path.exists(os.path.join(out, n + ".fbx")), f"{n}.fbx がない")
-    # 大きさ：1 m の もじっこ に あう
-    eye = by["Moji_Eye"]
-    w = eye.dimensions.x
-    check(0.1 < w < 0.2, f"目のはば {w:.3f}")
-    foot = by["Moji_Foot"]
-    zs = [v.co.z for v in foot.data.vertices]
-    check(abs(min(zs)) < 0.005, "くつ底は地面（原点）")
-    # 目の黒目は、正面（Unity の +z = 書き出した Blender の -Y）がわ
-    col = eye.data.color_attributes["Col"]
-    dark = set()
-    for li, loop in enumerate(eye.data.loops):
-        c = col.data[li].color
-        if c[0] < 0.1 and c[1] < 0.1:
-            dark.add(loop.vertex_index)
-    ys = [eye.data.vertices[i].co.y for i in dark]
-    check(len(ys) > 0 and sum(ys) / len(ys) < -0.01, "黒目が正面を向いていない")
-    # くつの つま先も正面
-    ys = [v.co.y for v in foot.data.vertices]
-    check(abs(min(ys)) > abs(max(ys)) - 0.01, "くつが前を向いていない")
     for ob in obs:
+        check("Col" in ob.data.color_attributes, f"{ob.name} に頂点カラーがない")
         check(all(not math.isnan(v.co.x) for v in ob.data.vertices), f"{ob.name} に NaN")
+        # 1 m の もじっこ の上に うかぶ大きさ
+        size = max(ob.dimensions)
+        check(0.08 < size < 0.4, f"{ob.name} の大きさ {size:.2f}")
+    # しるし は うすい板（正面＝書き出した Blender の -Y から見る）
+    for n in ("Moji_Star", "Moji_Heart", "Moji_Zz"):
+        d = by[n].dimensions
+        check(d.y < min(d.x, d.z), f"{n} は正面を向いた うすい形")
+    # Zz の大きい Z は、見る人の左下（Unity の +x = 書き出した Blender の -X）にある
+    zz = by["Moji_Zz"]
+    xs = [v.co.x for v in zz.data.vertices]
+    zs = [v.co.z for v in zz.data.vertices]
+    low = [x for x, z in zip(xs, zs) if z < (min(zs) + max(zs)) / 2]
+    high = [x for x, z in zip(xs, zs) if z >= (min(zs) + max(zs)) / 2]
+    check(sum(low) / len(low) < sum(high) / len(high), "Zz が かがみうつし になっていない")
 
 
 try:

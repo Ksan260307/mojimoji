@@ -1,0 +1,12 @@
+{
+  "name": "もじもじ牧場",
+  "short_name": "もじもじ牧場",
+  "start_url": ".",
+  "display": "fullscreen",
+  "orientation": "any",
+  "background_color": "#bfe8ff",
+  "theme_color": "#8fd45e",
+  "icons": [
+    { "src": "icon.png", "sizes": "512x512", "type": "image/png", "purpose": "any" }
+  ]
+}

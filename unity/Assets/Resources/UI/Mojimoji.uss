@@ -1,0 +1,280 @@
+/* もじもじ牧場の画面のかたち。小さな子の指でも おしやすいように、ボタンは大きく、まるく、色で見分けられるように */
+
+.root {
+    flex-grow: 1;
+    color: rgb(74, 59, 82);
+    font-size: 28px;
+}
+
+.layer {
+    position: absolute;
+    left: 0;
+    top: 0;
+    right: 0;
+    bottom: 0;
+}
+
+/* ---- ボタン ---- */
+.btn {
+    background-color: rgb(255, 255, 255);
+    border-top-left-radius: 30px;
+    border-top-right-radius: 30px;
+    border-bottom-left-radius: 30px;
+    border-bottom-right-radius: 30px;
+    border-bottom-width: 9px;
+    border-left-width: 0;
+    border-right-width: 0;
+    border-top-width: 0;
+    border-bottom-color: rgba(60, 40, 70, 0.22);
+    align-items: center;
+    justify-content: center;
+    flex-direction: row;
+    padding-left: 18px;
+    padding-right: 18px;
+    transition-property: scale, translate, border-bottom-width;
+    transition-duration: 0.08s;
+}
+
+.btn:hover {
+    scale: 1.04 1.04;
+}
+
+.btn:active {
+    scale: 0.92 0.92;
+    translate: 0 6px;
+    border-bottom-width: 3px;
+}
+
+.btn.disabled {
+    opacity: 0.35;
+}
+
+.btn.selected {
+    border-left-width: 7px;
+    border-right-width: 7px;
+    border-top-width: 7px;
+    border-bottom-width: 9px;
+    border-left-color: rgb(255, 196, 0);
+    border-right-color: rgb(255, 196, 0);
+    border-top-color: rgb(255, 196, 0);
+    border-bottom-color: rgb(230, 160, 0);
+}
+
+.btn-label {
+    font-size: 32px;
+    color: rgb(74, 59, 82);
+    -unity-text-align: middle-center;
+    margin-left: 6px;
+    margin-right: 6px;
+}
+
+.icon {
+    flex-shrink: 0;
+}
+
+/* ---- パネル・見出し ---- */
+.panel {
+    background-color: rgb(255, 253, 246);
+    border-top-left-radius: 40px;
+    border-top-right-radius: 40px;
+    border-bottom-left-radius: 40px;
+    border-bottom-right-radius: 40px;
+    border-bottom-width: 10px;
+    border-bottom-color: rgba(60, 40, 70, 0.18);
+    padding-left: 28px;
+    padding-right: 28px;
+    padding-top: 24px;
+    padding-bottom: 24px;
+}
+
+.title {
+    font-size: 54px;
+    -unity-text-align: middle-center;
+    color: rgb(74, 59, 82);
+}
+
+.subtitle {
+    font-size: 34px;
+    -unity-text-align: middle-center;
+    color: rgb(110, 92, 120);
+}
+
+.small {
+    font-size: 24px;
+    color: rgb(120, 104, 130);
+}
+
+.screen {
+    position: absolute;
+    left: 0;
+    top: 0;
+    right: 0;
+    bottom: 0;
+    background-color: rgb(255, 244, 214);
+}
+
+.dim {
+    position: absolute;
+    left: 0;
+    top: 0;
+    right: 0;
+    bottom: 0;
+    background-color: rgba(40, 30, 50, 0.45);
+    align-items: center;
+    justify-content: center;
+}
+
+/* ---- 文字のタイル ---- */
+.tile {
+    width: 132px;
+    height: 132px;
+    margin: 9px;
+    background-color: rgb(255, 255, 255);
+    border-top-left-radius: 26px;
+    border-top-right-radius: 26px;
+    border-bottom-left-radius: 26px;
+    border-bottom-right-radius: 26px;
+    border-bottom-width: 8px;
+    border-bottom-color: rgba(60, 40, 70, 0.18);
+    align-items: center;
+    justify-content: center;
+    transition-property: scale;
+    transition-duration: 0.08s;
+}
+
+.tile:active {
+    scale: 0.9 0.9;
+}
+
+.tile-char {
+    font-size: 78px;
+    -unity-text-align: middle-center;
+    color: rgb(74, 59, 82);
+}
+
+.tile-badge {
+    position: absolute;
+    right: 6px;
+    top: 4px;
+    font-size: 22px;
+    color: rgb(255, 170, 0);
+}
+
+/* ---- タブ ---- */
+.tab {
+    height: 92px;
+    min-width: 150px;
+    margin-left: 6px;
+    margin-right: 6px;
+    border-bottom-left-radius: 0;
+    border-bottom-right-radius: 0;
+    border-bottom-width: 0;
+}
+
+.tab .btn-label {
+    font-size: 34px;
+    color: rgb(255, 255, 255);
+}
+
+/* ---- ふきだし ---- */
+.bubble {
+    position: absolute;
+    background-color: rgb(255, 255, 255);
+    border-top-left-radius: 26px;
+    border-top-right-radius: 26px;
+    border-bottom-left-radius: 26px;
+    border-bottom-right-radius: 26px;
+    border-bottom-width: 5px;
+    border-bottom-color: rgba(60, 40, 70, 0.2);
+    padding-left: 18px;
+    padding-right: 18px;
+    padding-top: 6px;
+    padding-bottom: 8px;
+    font-size: 30px;
+    color: rgb(74, 59, 82);
+    -unity-text-align: middle-center;
+    white-space: nowrap;
+    transition-property: opacity, scale;
+    transition-duration: 0.18s;
+}
+
+/* ---- おしらせ ---- */
+.toast {
+    position: absolute;
+    top: 130px;
+    align-self: center;
+    background-color: rgb(255, 250, 225);
+    border-top-left-radius: 40px;
+    border-top-right-radius: 40px;
+    border-bottom-left-radius: 40px;
+    border-bottom-right-radius: 40px;
+    border-bottom-width: 7px;
+    border-bottom-color: rgba(60, 40, 70, 0.22);
+    padding-left: 30px;
+    padding-right: 14px;
+    padding-top: 10px;
+    padding-bottom: 12px;
+    flex-direction: row;
+    align-items: center;
+    transition-property: opacity, translate;
+    transition-duration: 0.25s;
+}
+
+.toast-text {
+    font-size: 30px;
+    color: rgb(74, 59, 82);
+    margin-right: 14px;
+}
+
+/* ---- 設定 ---- */
+.row {
+    flex-direction: row;
+    align-items: center;
+    margin-top: 10px;
+    margin-bottom: 10px;
+}
+
+.row-label {
+    width: 300px;
+    font-size: 30px;
+    color: rgb(74, 59, 82);
+}
+
+.seg {
+    height: 76px;
+    min-width: 150px;
+    margin-right: 12px;
+    border-top-left-radius: 22px;
+    border-top-right-radius: 22px;
+    border-bottom-left-radius: 22px;
+    border-bottom-right-radius: 22px;
+}
+
+.seg .btn-label {
+    font-size: 28px;
+}
+
+.text-field {
+    font-size: 30px;
+    min-width: 280px;
+    height: 72px;
+}
+
+.text-field > .unity-base-text-field__input {
+    font-size: 30px;
+    border-top-left-radius: 18px;
+    border-top-right-radius: 18px;
+    border-bottom-left-radius: 18px;
+    border-bottom-right-radius: 18px;
+    padding-left: 14px;
+    background-color: rgb(255, 255, 255);
+    color: rgb(74, 59, 82);
+}
+
+.scroll {
+    flex-grow: 1;
+}
+
+.scroll .unity-scroller--vertical {
+    width: 22px;
+}

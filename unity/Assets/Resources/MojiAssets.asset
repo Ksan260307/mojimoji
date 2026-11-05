@@ -1,0 +1,123 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 0718d71b6a51f82448cd8d55b8d475ac, type: 3}
+  m_Name: MojiAssets
+  m_EditorClassIdentifier: Mojimoji.Runtime::Mojimoji.MojiAssets
+  models:
+  - name: Apple
+    prefab: {fileID: 919132149155446097, guid: c9ad6241282135d4baaafa1f9c26714c, type: 3}
+  - name: Barn
+    prefab: {fileID: 919132149155446097, guid: 816ddf9fc14b68b4f92b815d2d608373, type: 3}
+  - name: Bush
+    prefab: {fileID: 919132149155446097, guid: 2b01723c995788e4bb73076020c4f31a, type: 3}
+  - name: Cloud_A
+    prefab: {fileID: 919132149155446097, guid: d39fcce83b81645428328abf046e4ef7, type: 3}
+  - name: Cloud_B
+    prefab: {fileID: 919132149155446097, guid: 8eb4c8b39fb59b74a85d1b70bdc62afb, type: 3}
+  - name: Fence_Gate
+    prefab: {fileID: 919132149155446097, guid: 096f0fe55a7cd664784b0be4b9d4125d, type: 3}
+  - name: Fence_Section
+    prefab: {fileID: 919132149155446097, guid: 020c76304df3a6343bd9a90b8688a62f, type: 3}
+  - name: Flower_Bed
+    prefab: {fileID: 919132149155446097, guid: a9ea46d9494611b4b825fc33efb3131e, type: 3}
+  - name: Flowers_Wild
+    prefab: {fileID: 919132149155446097, guid: d320dba75bb2f58429d3db6239cc6e5a, type: 3}
+  - name: Grass_Tuft
+    prefab: {fileID: 919132149155446097, guid: a7f4ac0fb288e8340b106382f2c4cb0b, type: 3}
+  - name: Hay_Round
+    prefab: {fileID: 919132149155446097, guid: 8b1ef9da9b55bdb40b12c038b28a1234, type: 3}
+  - name: Hay_Square
+    prefab: {fileID: 919132149155446097, guid: e5cac9a426985bd4e900f80a8d469f41, type: 3}
+  - name: Moji_Cheek
+    prefab: {fileID: 919132149155446097, guid: 5e86fc6766b5d874892707addf3ae19c, type: 3}
+  - name: Moji_Crown
+    prefab: {fileID: 919132149155446097, guid: 0082c7b3cf6fd2c498eae94b86b3a37e, type: 3}
+  - name: Moji_Eye
+    prefab: {fileID: 919132149155446097, guid: 815486a36a34f7141bce60a774f071be, type: 3}
+  - name: Moji_Foot
+    prefab: {fileID: 919132149155446097, guid: 7e293cde786a6a545b11868ca21e160d, type: 3}
+  - name: Moji_Hand
+    prefab: {fileID: 919132149155446097, guid: 4ee8302a0ef019246a64fa710de921ac, type: 3}
+  - name: Moji_Mouth_Open
+    prefab: {fileID: 919132149155446097, guid: 4ee375a1cdcd9aa4c838cadb2f1feeea, type: 3}
+  - name: Moji_Mouth_Smile
+    prefab: {fileID: 919132149155446097, guid: 179a77a59d2ce694a93c157b233ac756, type: 3}
+  - name: Moji_Star
+    prefab: {fileID: 919132149155446097, guid: 28d51ee4baa4d1b43853effb39b402f2, type: 3}
+  - name: Pond_Rim
+    prefab: {fileID: 919132149155446097, guid: c29e9335088383f4080b155b0696be01, type: 3}
+  - name: Pond_Water
+    prefab: {fileID: 919132149155446097, guid: db603a37788eb0144ac425f951cf2299, type: 3}
+  - name: Ranch_Backdrop
+    prefab: {fileID: 919132149155446097, guid: 71ef7d163359c7a42bd988db53020d1f, type: 3}
+  - name: Ranch_Ground
+    prefab: {fileID: 919132149155446097, guid: 9bfa7aa5b6d77cc4b94da2eef23f4bff, type: 3}
+  - name: Rock_A
+    prefab: {fileID: 919132149155446097, guid: 8cc37c76caefffc44aab65fa496a28ba, type: 3}
+  - name: Rock_B
+    prefab: {fileID: 919132149155446097, guid: 6199526073c6b31448c52b0278934b0d, type: 3}
+  - name: Sign
+    prefab: {fileID: 919132149155446097, guid: 9cb88d7b77338ff43bdde65bbaac2f14, type: 3}
+  - name: Silo
+    prefab: {fileID: 919132149155446097, guid: a19b29b0b75ab064795d92173155b265, type: 3}
+  - name: Stage
+    prefab: {fileID: 919132149155446097, guid: be83231557c4ac74686105e5bf5b4bbc, type: 3}
+  - name: Tractor
+    prefab: {fileID: 919132149155446097, guid: 26700924a3ee9f748ac16710750f5fc0, type: 3}
+  - name: Tree_Apple
+    prefab: {fileID: 919132149155446097, guid: 1736dee26f0988245ab753752e5fb625, type: 3}
+  - name: Tree_Pine
+    prefab: {fileID: 919132149155446097, guid: ca0c86ed5b6d40e4a9234a5c082289da, type: 3}
+  - name: Tree_Round
+    prefab: {fileID: 919132149155446097, guid: 96fd9d736888f9344afdc5cfed4b8de8, type: 3}
+  - name: Trough
+    prefab: {fileID: 919132149155446097, guid: 3a44d6fcbd9400e4aa10a27f4c5e0e14, type: 3}
+  - name: Windmill
+    prefab: {fileID: 919132149155446097, guid: 34178ba04eb7f4b44902bdb625eefc01, type: 3}
+  - name: Windmill_Blades
+    prefab: {fileID: 919132149155446097, guid: 279e5d31b3909f14e8ab30f73f42fdca, type: 3}
+  clips:
+  - {fileID: 8300000, guid: 53e1b782faea11d468543ed870fe0639, type: 3}
+  - {fileID: 8300000, guid: 9ed70dbcb0f3b764a897e95d2980bee1, type: 3}
+  - {fileID: 8300000, guid: 780907422e0fdb047a071540daa89cfa, type: 3}
+  - {fileID: 8300000, guid: 0c428be7a21aab242b69e67b03165267, type: 3}
+  - {fileID: 8300000, guid: 5ea726545fa1816418643f149f600729, type: 3}
+  - {fileID: 8300000, guid: 98f958277fe96bd4782dbfdaf4da9546, type: 3}
+  - {fileID: 8300000, guid: e6e2d822c0d794947ae32204122e78fe, type: 3}
+  - {fileID: 8300000, guid: 88803c1ca911cf64e81789fca4ebd93c, type: 3}
+  - {fileID: 8300000, guid: d42a0c35729cc2d4f93498b216fdcda3, type: 3}
+  - {fileID: 8300000, guid: 17c864e06c8fe0d4db17c167756323d7, type: 3}
+  - {fileID: 8300000, guid: 4d4591997bff92e40bbb109164c53d32, type: 3}
+  - {fileID: 8300000, guid: de7035edb107cfc48ac114d1618d659d, type: 3}
+  - {fileID: 8300000, guid: 61417a4f11166e645af61b03ef08049d, type: 3}
+  - {fileID: 8300000, guid: 50a5137cb410bb145a51579612e2954c, type: 3}
+  - {fileID: 8300000, guid: bfb2d0f37c49149409e08f3fea8a535d, type: 3}
+  - {fileID: 8300000, guid: 321f441c03e7a68499f938a0dc0a3564, type: 3}
+  - {fileID: 8300000, guid: 6fb300fa7bf90e146a92c31b81d2f7d8, type: 3}
+  - {fileID: 8300000, guid: 62bff6b191fe95d40bbf5bb48918106b, type: 3}
+  - {fileID: 8300000, guid: b7092d4f18fe9bd43865e7f901c80853, type: 3}
+  - {fileID: 8300000, guid: 88db7fab41d0e7f4aadea036e411258e, type: 3}
+  - {fileID: 8300000, guid: 86c1bcdb14b2ef444860a6f2bf2303b9, type: 3}
+  - {fileID: 8300000, guid: 1340fef7f178a42448afc742d81ca552, type: 3}
+  toon: {fileID: 2100000, guid: f09faf4b951f469428551a21097221ac, type: 2}
+  toonWind: {fileID: 2100000, guid: 19a75ac2d523f51438cf450aa90118a7, type: 2}
+  toonFlat: {fileID: 2100000, guid: dbe41ded378477240bfa339ee9f49124, type: 2}
+  cloud: {fileID: 2100000, guid: 1fb53f7eeb099ff4a9d622e2c6ec6474, type: 2}
+  creature: {fileID: 2100000, guid: e6cff4f636cb2b34eadd792918ff7250, type: 2}
+  parts: {fileID: 2100000, guid: f037b9bd598f531408178b5bfbcc51e2, type: 2}
+  water: {fileID: 2100000, guid: 82737bdc362aad84a8a4f422d2c3a5af, type: 2}
+  unlit: {fileID: 2100000, guid: cce8c3849f24be846b00b3adc19fff77, type: 2}
+  sky: {fileID: 2100000, guid: 0d5d9ffceb270ab4f91c0fc0dbc63bf4, type: 2}
+  fontBold: {fileID: 12800000, guid: 49ab7fe22de9f354a856ace0c374c0ae, type: 3}
+  fontBlack: {fileID: 12800000, guid: e426a5edd92e5084088ac6ee25cab314, type: 3}
+  styleSheet: {fileID: 7433441132597879392, guid: 6bf836f55db6a1e4f8434d60deb2b2f1, type: 3}
+  panelSettings: {fileID: 11400000, guid: c144600e757266a42b94f6da9491e487, type: 2}

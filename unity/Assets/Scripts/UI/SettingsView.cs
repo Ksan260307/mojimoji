@@ -135,6 +135,18 @@ namespace Mojimoji
             Toggle("おんがく", s.bgm, v => { s.bgm = v; App.ApplyAudioSettings(); });
             Toggle("こうかおん", s.se, v => { s.se = v; App.ApplyAudioSettings(); });
             Toggle("おてほんの よみあげ", s.speech, v => s.speech = v);
+            Segments("こえの おおきさ（ろくおん）", AppSettings.VoiceLabels, s.voiceVolume, i =>
+            {
+                s.voiceVolume = i;
+                // ためしに ならす（いちばん あたらしい こえ）
+                for (int k = App.Records.Count - 1; k >= 0; k--)
+                {
+                    if (!App.Records[k].hasVoice) continue;
+                    var clip = App.Store.LoadVoice(App.Records[k].id, s.VoiceGain);
+                    if (clip != null) App.Audio.PlayVoice(clip, 1f, true);
+                    break;
+                }
+            });
 
             // まきば
             Section("まきば");

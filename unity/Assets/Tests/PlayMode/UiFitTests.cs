@@ -172,6 +172,19 @@ namespace Mojimoji.Tests
                 if (b.xMin < box.xMin - tol || b.yMin < box.yMin - tol || b.xMax > box.xMax + tol || b.yMax > box.yMax + tol)
                     yield return $"{where}: はみ出し {Describe(x)} {b} / 画面 {box}";
             }
+            // パネル（プロフィールのカード・ダイアログ）の中の ボタン・タイルは、パネルから はみ出さない
+            foreach (var panel in items.Where(x => x.ClassListContains("panel") && !InScroll(x, frame)))
+            {
+                var pb = panel.worldBound;
+                foreach (var x in panel.Query<VisualElement>().Where(y => y != panel && (y.ClassListContains("btn") || y.ClassListContains("tile")) && Visible(y, frame)).ToList())
+                {
+                    if (InScroll(x, panel)) continue;
+                    var b = x.worldBound;
+                    if (b.width < 1 || b.height < 1) continue;
+                    if (b.xMin < pb.xMin - tol || b.yMin < pb.yMin - tol || b.xMax > pb.xMax + tol || b.yMax > pb.yMax + tol)
+                        yield return $"{where}: パネルから はみ出し {Describe(x)} {b} / パネル {Describe(panel)} {pb}";
+                }
+            }
             // ボタンの中の 文字
             foreach (var btn in items.Where(x => x.ClassListContains("btn")))
             {

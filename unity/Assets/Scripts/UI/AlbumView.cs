@@ -35,6 +35,8 @@ namespace Mojimoji
             _screen.Add(_body);
         }
 
+        public VisualElement Screen => _screen;
+
         public void Open()
         {
             _ui.OpenScreen(_screen);
@@ -107,12 +109,22 @@ namespace Mojimoji
             {
                 var rec = r;
                 var tile = Ui.Box("tile");
-                tile.style.width = 150;
-                tile.style.height = 170;
+                tile.name = "album-tile";
+                tile.style.width = 160;
+                tile.style.height = 190;
                 var d = r.ToDrawing();
                 Color ink = d.Strokes.Count > 0 ? (Color)d.Strokes[0].ColorAtPoint(0) : Ui.Ink;
+                // 書いた文字の 立体（できるまでは 文字を出しておく）
+                var pic = new VisualElement { name = "album-thumb", pickingMode = PickingMode.Ignore };
+                pic.style.width = 142;
+                pic.style.height = 142;
+                pic.style.alignItems = Align.Center;
+                pic.style.justifyContent = Justify.Center;
+                pic.style.backgroundSize = new BackgroundSize(BackgroundSizeType.Contain);
                 var ch = Ui.Text(r.ch, 84, ink, "tile-char");
-                tile.Add(ch);
+                pic.Add(ch);
+                tile.Add(pic);
+                App.Thumbs?.Fill(pic, r, ch);
                 var t = r.CreatedLocal;
                 var date = Ui.Text($"{t.Month}/{t.Day}", 20, new Color32(140, 120, 150, 255));
                 tile.Add(date);

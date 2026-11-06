@@ -30,6 +30,7 @@ namespace Mojimoji
         public CreatureDirector Director { get; private set; }
         public OrbitCamera Cam { get; private set; }
         public MojiUI UI { get; private set; }
+        public Thumbnails Thumbs { get; private set; }
         public bool Ready { get; private set; }
         /// <summary>?demo つきで ひらいた（見本の もじっこ がいる、べつの保存先）</summary>
         public bool Demo { get; private set; }
@@ -82,6 +83,9 @@ namespace Mojimoji
 
             BuildField(Settings.fieldId);
             Director.Init(this, Field, Cam, Assets);
+            Thumbs = Thumbnails.Create(Assets, transform);
+            // サムネイルを写す レイヤーは、牧場のカメラには 写さない
+            Cam.Cam.cullingMask &= ~(1 << Thumbnails.Layer);
 
             if (Document == null) Document = FindAnyObjectByType<UIDocument>();
             if (Document == null)
@@ -107,7 +111,7 @@ namespace Mojimoji
             Cam.UserMoved += () => { if (Cam.Follow != null && Director.Selected == null) Cam.Follow = null; };
 
             Director.SyncWithRecords(Records, Settings.maxOnField);
-            Audio.PlayBgm("bgm_ranch");
+            Audio.PlayBgm(FieldBgm);
             WebBridge.RegisterPage();
             Ready = true;
             if (ShowTitleOnBoot) ShowTitle();
@@ -242,20 +246,34 @@ namespace Mojimoji
             if (Field != null) Destroy(Field.gameObject);
             var layout = FieldLayoutData.Load(id);
             Field = FieldBuilder.Build(layout, Assets, _world);
+            FieldEnvironment.Apply(layout.env, Assets.sky);
             var c = layout.camera;
             Cam.SetHome(new Vector3(c.x, 0.5f, c.z), c.yaw, c.pitch, c.dist);
             if (Director != null) Director.Field = Field;
         }
 
+        /// <summary>今の フィールドの BGM（ない時は 牧場の BGM）</summary>
+        public string FieldBgm
+        {
+            get
+            {
+                string b = Field != null && Field.Layout != null ? Field.Layout.bgm : null;
+                return !string.IsNullOrEmpty(b) && Assets != null && Assets.Clip(b) != null ? b : "bgm_ranch";
+            }
+        }
+
         /// <summary>フィールドをかえる（もじっこ は、あたらしいフィールドに おひっこし）</summary>
         public void ChangeField(string id)
         {
-            if (id == Settings.fieldId && Field != null) return;
+            var info = FieldRegistry.Find(id);
+            if (info == null || !info.Ready) return;
+            if (id == Settings.fieldId && Field != null && Field.Id == id) return;
             Settings.fieldId = id;
             SaveSettings();
             Director.Clear();
             BuildField(id);
             Director.SyncWithRecords(Records, Settings.maxOnField);
+            Audio.PlayBgm(FieldBgm);
             UI.Hud.Refresh();
         }
 
@@ -356,6 +374,7 @@ namespace Mojimoji
                 }
             }
             Store.Delete(r.id);
+            Thumbs?.Forget(r.id);
             Records.RemoveAll(x => x.id == r.id);
             OnRecordsChanged();
         }

@@ -5,6 +5,8 @@
   "playRadius": 16.2,
   "fenceRadius": 18.0,
   "fenceSegment": 2.0,
+  "fenceKit": "Fence_Section",
+  "gateKit": "Fence_Gate",
   "gateAngle": 180.0,
   "gateWidth": 3.2,
   "groundRadius": 95.0,
@@ -20,6 +22,13 @@
   "pond": { "x": 10.0, "z": -5.0, "r": 3.2 },
   "spawn": { "x": 0.0, "z": -7.0 },
   "camera": { "x": 0.0, "z": -1.0, "yaw": 0.0, "pitch": 36.0, "dist": 22.0 },
+  "bgm": "bgm_ranch",
+  "env": {
+    "skyTop": "#5cb3fa", "skyHorizon": "#d4f0ff", "skyBottom": "#b8dbf2",
+    "fog": "#cce6fa", "fogStart": 60.0, "fogEnd": 260.0,
+    "sun": "#fff2db", "sunIntensity": 1.35, "sunPitch": 50.0, "sunYaw": -32.0,
+    "ambientSky": "#b8d6fa", "ambientEquator": "#b8cca8", "ambientGround": "#6b7557"
+  },
   "kits": [
     { "name": "Barn", "obstacle": 4.4 },
     { "name": "Silo", "obstacle": 1.8 },

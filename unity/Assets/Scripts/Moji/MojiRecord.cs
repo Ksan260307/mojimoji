@@ -137,6 +137,8 @@ namespace Mojimoji
         /// <summary>お手本のこさ（0〜1）</summary>
         public float templateAlpha = 0.5f;
         public bool bgm = true;
+        /// <summary>録音した こえの 再生の大きさ（VoiceGains の番号）</summary>
+        public int voiceVolume = 2;
         public bool se = true;
         public bool speech = true;
         public bool autoMerge = true;
@@ -147,6 +149,9 @@ namespace Mojimoji
         public List<AuthorInfo> authors = new List<AuthorInfo>();
 
         public static readonly float[] ThresholdChoices = { 0.2f, 0.3f, 0.45f };
+        public static readonly float[] VoiceGains = { 0.6f, 1f, 1.6f, 2.4f };
+        public static readonly string[] VoiceLabels = { "ちいさめ", "ふつう", "おおきい", "とても おおきい" };
+        public float VoiceGain => VoiceGains[Mathf.Clamp(voiceVolume, 0, VoiceGains.Length - 1)];
         public static readonly string[] ThresholdLabels = { "やさしい", "ふつう", "きびしい" };
 
         public AuthorInfo FindAuthor(string id)
@@ -163,6 +168,7 @@ namespace Mojimoji
             threshold = Mathf.Clamp(threshold, 0.05f, 0.95f);
             templateAlpha = Mathf.Clamp01(templateAlpha);
             kanjiLevel = Mathf.Clamp(kanjiLevel, 0, 2);
+            voiceVolume = Mathf.Clamp(voiceVolume, 0, VoiceGains.Length - 1);
             maxOnField = Mathf.Clamp(maxOnField, 5, 80);
             if (string.IsNullOrEmpty(fieldId)) fieldId = "ranch";
         }

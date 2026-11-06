@@ -30,6 +30,10 @@ if ($Assets) {
     Write-Host "== Blender でモデルを生成"
     & $Blender -b --factory-startup --python-exit-code 1 --python (Join-Path $root "blender/scripts/build_ranch_kit.py")
     if ($LASTEXITCODE -ne 0) { throw "Blender (ranch kit) が失敗しました" }
+    foreach ($k in @("beach", "forest")) {
+        & $Blender -b --factory-startup --python-exit-code 1 --python (Join-Path $root "blender/scripts/build_${k}_kit.py")
+        if ($LASTEXITCODE -ne 0) { throw "Blender ($k kit) が失敗しました" }
+    }
     & $Blender -b --factory-startup --python-exit-code 1 --python (Join-Path $root "blender/scripts/build_moji_parts.py")
     if ($LASTEXITCODE -ne 0) { throw "Blender (moji parts) が失敗しました" }
     Write-Host "== アイコン・音"

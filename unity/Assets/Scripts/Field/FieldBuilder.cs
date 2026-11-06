@@ -5,8 +5,9 @@ namespace Mojimoji
 {
     /// <summary>
     /// 配置ファイル（FieldLayoutData）と Blender のモデル（MojiAssets）から、フィールドを組み立てる。
-    ///  - 置く物（props）・さく（fenceRadius の円に Fence_Section をならべ、gateAngle に Fence_Gate）
-    ///  - ちらす物（scatter：草・花・木。combine の物は 1 つのメッシュにまとめて軽く）
+    ///  - 置く物（props）・さく（fenceRadius の円に fenceKit をならべ、gateAngle に gateKit。fenceKit が "" なら さくなし）
+    ///  - ちらす物（scatter：草・花・木。combine の物は 1 つのメッシュにまとめて軽く。海・小川の中には 置かない）
+    ///  - 地面（名前が _Ground の物）には 当たり判定をつけて、外の丘に 木を のせる
     ///  - 雲・風車の羽根
     /// </summary>
     public static class FieldBuilder
@@ -44,10 +45,10 @@ namespace Mojimoji
             foreach (var r in go.GetComponentsInChildren<MeshRenderer>())
             {
                 r.sharedMaterial = mat;
-                r.shadowCastingMode = kit == "Ranch_Ground" || kit == "Ranch_Backdrop" || kit == "Pond_Water" || kit.StartsWith("Cloud")
+                r.shadowCastingMode = MojiAssets.IsScenery(kit) || mat == assets.water || kit.StartsWith("Cloud")
                     ? UnityEngine.Rendering.ShadowCastingMode.Off
                     : UnityEngine.Rendering.ShadowCastingMode.On;
-                r.receiveShadows = !kit.StartsWith("Cloud") && kit != "Ranch_Backdrop";
+                r.receiveShadows = !kit.StartsWith("Cloud") && !MojiAssets.IsFarScenery(kit);
             }
             return go;
         }
@@ -61,7 +62,7 @@ namespace Mojimoji
             go.transform.localScale = Vector3.one * (p.s > 0 ? p.s : 1f);
             float r = field.Layout.ObstacleRadius(p.kit) * (p.s > 0 ? p.s : 1f);
             if (r > 0) field.Obstacles.Add(new Obstacle { Center = new Vector2(p.x, p.z), Radius = r, Kit = p.kit });
-            if (p.kit == "Ranch_Ground")
+            if (MojiAssets.IsGround(p.kit))
             {
                 var mf = go.GetComponentInChildren<MeshFilter>();
                 if (mf != null)
@@ -85,7 +86,7 @@ namespace Mojimoji
         static void BuildFence(Field field, MojiAssets assets, Transform parent)
         {
             var L = field.Layout;
-            if (assets.Model("Fence_Section") == null) return;
+            if (!L.HasFence || assets.Model(L.fenceKit) == null) return;
             float R = L.fenceRadius;
             int n = Mathf.Max(8, Mathf.RoundToInt(2 * Mathf.PI * R / L.fenceSegment));
             float step = 2 * Mathf.PI / n;
@@ -100,12 +101,12 @@ namespace Mojimoji
                 if (Mathf.Abs(Mathf.DeltaAngle(mid * Mathf.Rad2Deg, L.gateAngle)) * Mathf.Deg2Rad < gateHalf + step * 0.5f) continue;
                 var p0 = new Vector3(Mathf.Sin(a0), 0, Mathf.Cos(a0)) * R;
                 var p1 = new Vector3(Mathf.Sin(a1), 0, Mathf.Cos(a1)) * R;
-                var go = Instance(assets, "Fence_Section", fence);
+                var go = Instance(assets, L.fenceKit, fence);
                 go.transform.localPosition = (p0 + p1) * 0.5f;
                 go.transform.localRotation = Quaternion.Euler(0, mid * Mathf.Rad2Deg, 0);
                 go.transform.localScale = new Vector3(Vector3.Distance(p0, p1) / L.fenceSegment, 1, 1);
             }
-            var g = Instance(assets, "Fence_Gate", fence);
+            var g = string.IsNullOrEmpty(L.gateKit) ? null : Instance(assets, L.gateKit, fence);
             if (g != null)
             {
                 g.transform.localPosition = new Vector3(Mathf.Sin(gate), 0, Mathf.Cos(gate)) * R;
@@ -172,15 +173,20 @@ namespace Mojimoji
             var xz = new Vector2(p.x, p.z);
             float r = xz.magnitude;
             // さくの線の上はさける
-            if (Mathf.Abs(r - L.fenceRadius) < 0.8f) return false;
+            if (L.HasFence && Mathf.Abs(r - L.fenceRadius) < 0.8f) return false;
+            // 海・小川の中には 生やさない
+            if (L.InWater(xz, 1.4f)) return false;
+            if (s.south && p.z > 2f) return false;
             if (L.DistanceToPath(xz) < L.pathWidth * 0.75f) return false;
             if (L.plaza != null && (xz - new Vector2(L.plaza.x, L.plaza.z)).magnitude < L.plaza.r + 0.5f) return false;
-            if (L.pond != null && (xz - new Vector2(L.pond.x, L.pond.z)).magnitude < L.pond.r + 0.9f) return false;
+            if (L.pond != null && L.pond.r > 0 && (xz - new Vector2(L.pond.x, L.pond.z)).magnitude < L.pond.r + 0.9f) return false;
             float self = Mathf.Max(0.3f, L.ObstacleRadius(s.kit) * scale);
             foreach (var o in field.Obstacles)
                 if ((xz - o.Center).magnitude < o.Radius + self + 0.2f) return false;
             // 門の前の道は、外もあける
             if (r > L.fenceRadius && Mathf.Abs(p.x) < 4f && p.z < 0) return false;
+            // さくの ない フィールドは、遊ぶ所の ふちを あける（木の かげで もじっこ が かくれないように）
+            if (!s.inside && !L.HasFence && r < L.playRadius + 1.5f) return false;
             return true;
         }
 

@@ -59,20 +59,30 @@
 - `blender/scripts/moji_common.py`：頂点カラーのメッシュビルダー（しゃくとりの森の部品を元に）と FBX の書き出し。
   形は「設計の座標」（Z 上・+Y が正面）で作り、書き出す前に Z まわりに 180° まわす（`DESIGN_FIX`）。
   Blender（X, Y, Z）→ Unity（−X, Z, −Y）になることを、確かめ用の FBX で調べて決めた（`U()` で Unity の座標 → 設計の座標）。
-- 頂点カラーのアルファは「風でゆれる重み」（木の葉・花・草・旗）。池の水だけは「深さ」。
+- 頂点カラーのアルファは「風でゆれる重み」（木の葉・花・草・旗）。水（池・海・小川）だけは「深さ」。
 - `build_ranch_kit.py`：納屋（ギャンブレル屋根・キューポラ・風見どり）・サイロ・風車（羽根は別、Unity で回す）・さく・門・看板（Blender の文字オブジェクトを、1 文字ずつ色ちがいのメッシュに）・
   えさ箱・干し草・トラクター・木（丸・りんご・松）・しげみ・花だん・野の花・草・岩・池・ステージ（旗の輪）・雲・りんご・
   地面（配置ファイルの道と広場をぬる。さくの内側は平ら、外は丘）・遠くの山なみ。
+- `build_beach_kit.py`：うみべ（すなはまの地面・北の海・島・遠くの山）・ヤシの木・ハイビスカス・パラソル・すなのおしろ・海の家・ボート・とうだい・ビーチボール・ピクニックシート・かい・ヒトデ・岩・サーフボードの ステージ。
+  なみうちぎわ は z = shore + 2 sin(0.15 x)（Unity の `FieldLayoutData.ShoreZ` と同じ）。
+- `build_forest_kit.py`：もり（こけと 落ち葉の 地面・北の小川の みぞ・遠くの山）・小川・木の橋・かしの木・しらかば・赤いキノコ・小さなキノコ・木いちごの しげみ・森の花・シダ・切りかぶ・たおれた丸太・丸太小屋・切りかぶの ステージ。
+  小川は z = stream + 2 sin(0.12 x)（`FieldLayoutData.StreamZ`）。松・岩・野の花・草は 牧場のキットを使う。
+- `moji_common.py` の `polar_ground`（まん中は こまかく、外は あらい 円の地面）・`backdrop_ring`（遠くの山なみ・島）を フィールドで 共有する。
 - `build_moji_parts.py`：おうかん と、きもちの しるし（きらきら星・ハート・おんぷ・しずく・Zz）。しるし は うすい板で、正面から読める向き（見る人の右は Unity の −x）。
 - Unity の取りこみ（`ModelImportSettings`）で、位置ごとに平均した法線を UV3 に入れ、裏面法の輪郭線を とぎれさせない。
 
-## 6. フィールド（牧場）
+## 6. フィールド（ぼくじょう・うみべ・もり）
 
-- 配置は `Resources/Fields/ranch.json`（JsonUtility で読める形）。Blender（地面の色ぬり）と Unity の両方が読む。
+- 配置は `Resources/Fields/{ranch,beach,forest}.json`（JsonUtility で読める形）。Blender（地面の色ぬり）と Unity の両方が読む。
   物（props）・よける丸の大きさ（kits）・ちらす物（scatter：草は 1 つのメッシュにまとめる）・行き先（pois）・道・広場・池・カメラ。
 - `FieldBuilder` が組み立てる：さくは 18 m の円に 2 m の区間をならべ、門の所だけ あける。丘の上の物は地面の MeshCollider にレイを当てて高さをきめる。
 - `Field` は「歩ける所」「よける物」「行き先と、そのまわりの立つ場所」を答える。新しいフィールドは配置ファイルとキットを足すだけ（`FieldRegistry`）。
-- カメラ（`OrbitCamera`）：1 本指 / 左ドラッグでまわす、2 本指でズームと移動、ホイール、ボタン。タッチのあとの マウスのまねは無視。UI の上で始まった操作は むし。
+- さく（`fenceKit` / `gateKit`）は 牧場だけ。うみべ・もり は さくのかわりに 海・木が かこむ。名前が `_Ground` の物に 当たり判定、`_Backdrop`・`_Islands` は かげを うけない。
+- 海（`shore`）・小川（`stream`）の中には、ちらす物（木・草）を 置かない（`FieldLayoutData.InWater`）。遊ぶ所の円は 水に かからない（Python のテストで確認）。
+- 空・きり・光（`env`：空の 3 色・きりの色と きょり・お日さまの色と 強さと 向き・まわりの光 3 色）と BGM（`bgm`）も 配置ファイルに書く。
+  `FieldEnvironment.Apply` が 空のマテリアルを 複製して色をかえ、`RenderSettings` と お日さま（Directional Light）を かえる。
+  BGM は `MojiApp.FieldBgm`（書く画面・ダンスの あとも その フィールドの BGM に もどる）。
+- カメラ（`OrbitCamera`）：1 本指 / 左ドラッグでまわす、2 本指でズームと移動、ホイール、ボタン。タッチのあとの マウスのまねは無視。UI の上で始まった操作は むし。ダイアログを とじて 牧場の操作に もどした フレームの 押しも むし（ボタンを 押した 同じ クリック・指で、うしろの もじっこ を えらばない。おそい 端末では 押す・はなす が 1 フレームに 入る）。
 
 ## 7. もじっこ（MojiCreature）と わざ（MojiActions）
 
@@ -108,9 +118,12 @@
 - WebGL では読みこみ画面の `autoSyncPersistentDataPath: true` で IndexedDB に入り、念のため書いたあとに `FS.syncfs`（まとめて 1 回）。
   タブを閉じる・かくすときにも保存（jslib → `SendMessage("App", "OnPageHidden")`）。
 - マイク（`Mojimoji.jslib`）：`getUserMedia` → ScriptProcessor で集め、止めたら 16 kHz に平均でへらして Unity の float 配列へコピー。
-  iOS などのために、さわったときに AudioContext を再開する。とれた声は、前後の しずかな所を切って、大きさをそろえる（`VoiceRecorder.Clean`）。
+  iOS などのために、さわったときに AudioContext を再開する。とれた声は、前後の しずかな所を切って、大きさをそろえる（`VoiceRecorder.Clean`：声の所の RMS を 0.22 に。倍率は 0.5〜12 倍、大きすぎる所は やわらかく おさえる）。
+  きくときは せっていの「こえの おおきさ」（0.6・1・1.6・2.4 倍）を かけて、AudioClip を 作りなおす（`SaveStore.LoadVoice(id, gain)`、倍率ごとに キャッシュ）。
 - 読み上げは `speechSynthesis`（ja-JP の声をさがす）。
 - 画面は UI Toolkit をコードで組む。アイコンは Painter2D のベクター（画像なし）。
+- ずかん・プロフィールの絵（`Thumbnails`）：書いた線から作った 3D の体を、見えない レイヤー（31）の ステージに置いて、専用のカメラで 192×192 の RenderTexture に写す（URP の `SingleCameraRequest`）。
+  背景は すけて、1 フレームに 3 まいまで。写した絵は 記録の id ごとに とっておき、おわかれで すてる。
 
 ## 10. タイトル・スマホ・iPad
 

@@ -481,3 +481,106 @@ def run(makers, default_blend, out_dir=None, blend_out=None):
     for ob in obs:
         ob.location.x = 0.0
     return obs
+
+
+# ---------------------------------------------------------------------------
+# フィールドの地面（極座標のあみ。高さと色は関数で）
+# ---------------------------------------------------------------------------
+def polar_ground(name, radius, flat, height_fn, color_fn, seg=168, near_step=0.45):
+    """原点まわりの 円い地面。height_fn(x, z) -> Unity の y、color_fn(x, z) -> 色（x, z は Unity の座標）。
+    flat までは near_step おきの こまかい輪、その外は だんだん あらく"""
+    mb = MB()
+    radii = [0.0]
+    r = near_step
+    while r < flat + 1.0:
+        radii.append(r)
+        r += near_step
+    while r < radius:
+        radii.append(r)
+        r += max(0.6, r * 0.07)
+    radii.append(radius)
+    rings = []
+    for ri, rr in enumerate(radii):
+        if rr == 0.0:
+            rings.append([mb.v(U(0, height_fn(0, 0), 0), color_fn(0, 0))])
+            continue
+        ring = []
+        for j in range(seg):
+            a = TAU * j / seg + (0.5 * TAU / seg if ri % 2 else 0.0)
+            x, z = math.sin(a) * rr, math.cos(a) * rr
+            ring.append(mb.v(U(x, height_fn(x, z), z), color_fn(x, z)))
+        rings.append(ring)
+    for i in range(len(rings) - 1):
+        A, B = rings[i], rings[i + 1]
+        if len(A) == 1:
+            for j in range(seg):
+                mb.f(A[0], B[j], B[(j + 1) % seg])
+        else:
+            for j in range(seg):
+                mb.f(A[j], B[j], B[(j + 1) % seg], A[(j + 1) % seg])
+    ob = build(mb, name)
+    faces_up(ob)
+    return ob
+
+
+def faces_up(ob):
+    """面の向きを、上（書き出す前の Blender の +Z）にそろえる"""
+    me = ob.data
+    down = sum(1 for p in me.polygons if p.normal.z < 0)
+    if down > len(me.polygons) / 2:
+        for p in me.polygons:
+            p.flip()
+        me.update()
+
+
+def water_sheet(name, x0, x1, z0, z1, y, depth_fn, color, nx=48, nz=48):
+    """水面（Unity の x0..x1, z0..z1 の 長方形）。頂点カラーのアルファ = 深さ（depth_fn(x, z) -> 0〜1）"""
+    mb = MB()
+    ids = []
+    for i in range(nz + 1):
+        row = []
+        for j in range(nx + 1):
+            x = lerp(x0, x1, j / nx)
+            z = lerp(z0, z1, i / nz)
+            row.append(mb.v(U(x, y, z), with_alpha(color, clamp01(depth_fn(x, z)))))
+        ids.append(row)
+    for i in range(nz):
+        for j in range(nx):
+            mb.f(ids[i][j], ids[i][j + 1], ids[i + 1][j + 1], ids[i + 1][j])
+    ob = build(mb, name)
+    faces_up(ob)
+    return ob
+
+
+def backdrop_ring(name, layers, seed=42, skip=None):
+    """遠くの山なみ・島。layers = [(きょり, 数, 高さmin, 高さmax, 下の色, 上の色, 雪), ...]。
+    skip(角度) が True の向きには置かない（海の向き など）"""
+    import random as _r
+    mb = MB()
+    rnd = _r.Random(seed)
+    for (dist, count, hmin, hmax, c0, c1, snow) in layers:
+        for k in range(count):
+            a = TAU * (k + rnd.uniform(-0.25, 0.25)) / count
+            if skip is not None and skip(a):
+                continue
+            d = dist + rnd.uniform(-10, 10)
+            h = rnd.uniform(hmin, hmax)
+            w = h * rnd.uniform(1.4, 2.0)
+            cx, cz = math.sin(a) * d, math.cos(a) * d
+            prof = []
+            n = 9
+            for i in range(n + 1):
+                t = i / n
+                rr = w * (1.0 - t) ** 0.9 if i < n else 0.0
+                zz = h * (1.0 - (1.0 - t) ** 2.2) - 4.0
+                prof.append((rr, zz))
+            prof[0] = (w * 1.05, -6.0)
+
+            def colf(t, ang, p, c0=c0, c1=c1, snow=snow):
+                c = mixc(c0, c1, t * 0.8)
+                if snow and t > 0.78:
+                    c = mixc(c, (1, 1, 1, 1), 0.6)
+                return with_alpha(c, 0.0)
+            ph = rnd.random() * 9
+            lathe(mb, prof, 14, colf, center=U(cx, 0, cz), rfn=lambda t, ang, s=ph: 1.0 + 0.12 * math.sin(ang * 3 + s))
+    return build(mb, name)

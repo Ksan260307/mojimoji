@@ -89,8 +89,16 @@ namespace Mojimoji
         {
             TryDelete(Path.Combine(_chars, id + ".json"));
             TryDelete(Path.Combine(_voices, id + ".wav"));
-            _voiceCache.Remove(id);
+            ForgetVoice(id);
             WebBridge.SyncFs();
+        }
+
+        void ForgetVoice(string id)
+        {
+            var keys = new List<string>();
+            foreach (var k in _voiceCache.Keys)
+                if (k.StartsWith(id + "@")) keys.Add(k);
+            foreach (var k in keys) _voiceCache.Remove(k);
         }
 
         public void DeleteAll()
@@ -104,26 +112,28 @@ namespace Mojimoji
         public void SaveVoice(string id, float[] samples, int rate)
         {
             File.WriteAllBytes(Path.Combine(_voices, id + ".wav"), WavCodec.Encode(samples, rate));
-            _voiceCache.Remove(id);
+            ForgetVoice(id);
             WebBridge.SyncFs();
         }
 
         public bool HasVoice(string id) => File.Exists(Path.Combine(_voices, id + ".wav"));
 
-        /// <summary>読みの声（なければ null）。一度よんだら、おぼえておく</summary>
-        public AudioClip LoadVoice(string id)
+        /// <summary>読みの声（なければ null）。gain は せっていの「こえの おおきさ」。一度よんだら、おぼえておく</summary>
+        public AudioClip LoadVoice(string id, float gain = 1f)
         {
             if (string.IsNullOrEmpty(id)) return null;
-            if (_voiceCache.TryGetValue(id, out var c) && c != null) return c;
+            string key = id + "@" + gain.ToString("0.00");
+            if (_voiceCache.TryGetValue(key, out var c) && c != null) return c;
             string p = Path.Combine(_voices, id + ".wav");
             if (!File.Exists(p)) return null;
             try
             {
                 var (samples, rate) = WavCodec.Decode(File.ReadAllBytes(p));
                 if (samples.Length == 0) return null;
+                samples = VoiceRecorder.WithGain(samples, gain);
                 var clip = AudioClip.Create("voice_" + id, samples.Length, 1, rate, false);
                 clip.SetData(samples, 0);
-                _voiceCache[id] = clip;
+                _voiceCache[key] = clip;
                 return clip;
             }
             catch (Exception e)

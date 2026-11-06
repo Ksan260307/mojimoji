@@ -17,8 +17,30 @@ MonoBehaviour:
     prefab: {fileID: 919132149155446097, guid: c9ad6241282135d4baaafa1f9c26714c, type: 3}
   - name: Barn
     prefab: {fileID: 919132149155446097, guid: 816ddf9fc14b68b4f92b815d2d608373, type: 3}
+  - name: Beach_Backdrop
+    prefab: {fileID: 919132149155446097, guid: f159c38be0d9bc34093a4141b132cf94, type: 3}
+  - name: Beach_Ball
+    prefab: {fileID: 919132149155446097, guid: 58f4ad6037911254cb12a389c93f2db0, type: 3}
+  - name: Beach_Ground
+    prefab: {fileID: 919132149155446097, guid: 610aca232f48d5240adc37e50a38d8bf, type: 3}
+  - name: Beach_Hut
+    prefab: {fileID: 919132149155446097, guid: 7fc51da18358c434d9ccd6949a843585, type: 3}
+  - name: Beach_Islands
+    prefab: {fileID: 919132149155446097, guid: ee5d0298c2f9e4a48b584241dc4b74d0, type: 3}
+  - name: Beach_Sea
+    prefab: {fileID: 919132149155446097, guid: db442910e0f94964093878a29954eeb1, type: 3}
+  - name: Beach_Stage
+    prefab: {fileID: 919132149155446097, guid: adc8a8b3e1f0870478a951f0d8f1fd2c, type: 3}
+  - name: Beach_Umbrella
+    prefab: {fileID: 919132149155446097, guid: d7b01ddff9b6d994cadc2751487c38f0, type: 3}
+  - name: Boat
+    prefab: {fileID: 919132149155446097, guid: a97767f685fe1c246a3ee3cbef209fae, type: 3}
   - name: Bush
     prefab: {fileID: 919132149155446097, guid: 2b01723c995788e4bb73076020c4f31a, type: 3}
+  - name: Bush_Berry
+    prefab: {fileID: 919132149155446097, guid: d9ac7934fd00616429eb6ca3cbcb85d2, type: 3}
+  - name: Bush_Hibiscus
+    prefab: {fileID: 919132149155446097, guid: 627bfe520ad5d6e4d88a02e09e3fc742, type: 3}
   - name: Cloud_A
     prefab: {fileID: 919132149155446097, guid: d39fcce83b81645428328abf046e4ef7, type: 3}
   - name: Cloud_B
@@ -27,16 +49,36 @@ MonoBehaviour:
     prefab: {fileID: 919132149155446097, guid: 096f0fe55a7cd664784b0be4b9d4125d, type: 3}
   - name: Fence_Section
     prefab: {fileID: 919132149155446097, guid: 020c76304df3a6343bd9a90b8688a62f, type: 3}
+  - name: Fern
+    prefab: {fileID: 919132149155446097, guid: bd5fefe5dcd39ae49bb429bc7ecf38c0, type: 3}
   - name: Flower_Bed
     prefab: {fileID: 919132149155446097, guid: a9ea46d9494611b4b825fc33efb3131e, type: 3}
   - name: Flowers_Wild
     prefab: {fileID: 919132149155446097, guid: d320dba75bb2f58429d3db6239cc6e5a, type: 3}
+  - name: Forest_Backdrop
+    prefab: {fileID: 919132149155446097, guid: bba64d6bb1ec3784383e14c64e6c79fd, type: 3}
+  - name: Forest_Bridge
+    prefab: {fileID: 919132149155446097, guid: 370aec86a21b0b846b3b16baac76bf81, type: 3}
+  - name: Forest_Cabin
+    prefab: {fileID: 919132149155446097, guid: d969e54b1255ba24c9f7fab821c9de21, type: 3}
+  - name: Forest_Flowers
+    prefab: {fileID: 919132149155446097, guid: 38f5064493f88d1469a18da9ba93cfd1, type: 3}
+  - name: Forest_Ground
+    prefab: {fileID: 919132149155446097, guid: dbeeaccfbd9ce3d41bc14d367055db62, type: 3}
+  - name: Forest_Stage
+    prefab: {fileID: 919132149155446097, guid: 39efd7bb54826714da5b90a8e8c45e38, type: 3}
+  - name: Forest_Stream
+    prefab: {fileID: 919132149155446097, guid: d1834ebbd874c784b82b249a3de5eb6b, type: 3}
   - name: Grass_Tuft
     prefab: {fileID: 919132149155446097, guid: a7f4ac0fb288e8340b106382f2c4cb0b, type: 3}
   - name: Hay_Round
     prefab: {fileID: 919132149155446097, guid: 8b1ef9da9b55bdb40b12c038b28a1234, type: 3}
   - name: Hay_Square
     prefab: {fileID: 919132149155446097, guid: e5cac9a426985bd4e900f80a8d469f41, type: 3}
+  - name: Lighthouse
+    prefab: {fileID: 919132149155446097, guid: 061a7edc4de914a4bbc1f465fefebeaa, type: 3}
+  - name: Log_Fallen
+    prefab: {fileID: 919132149155446097, guid: 0d1049de09af3a049bb1da195e602bac, type: 3}
   - name: Moji_Crown
     prefab: {fileID: 919132149155446097, guid: 0082c7b3cf6fd2c498eae94b86b3a37e, type: 3}
   - name: Moji_Drop
@@ -49,6 +91,12 @@ MonoBehaviour:
     prefab: {fileID: 919132149155446097, guid: 28d51ee4baa4d1b43853effb39b402f2, type: 3}
   - name: Moji_Zz
     prefab: {fileID: 919132149155446097, guid: b2e2942da9654e2419e03452444a9d77, type: 3}
+  - name: Mushroom_Red
+    prefab: {fileID: 919132149155446097, guid: 97cefc63a32e7d44b9fe61d001c196b3, type: 3}
+  - name: Mushroom_Small
+    prefab: {fileID: 919132149155446097, guid: 1e13c704aa837cd4ca098860859cd4a5, type: 3}
+  - name: Picnic_Mat
+    prefab: {fileID: 919132149155446097, guid: 46119b28300807e4f86024276a4b47ed, type: 3}
   - name: Pond_Rim
     prefab: {fileID: 919132149155446097, guid: c29e9335088383f4080b155b0696be01, type: 3}
   - name: Pond_Water
@@ -61,20 +109,36 @@ MonoBehaviour:
     prefab: {fileID: 919132149155446097, guid: 8cc37c76caefffc44aab65fa496a28ba, type: 3}
   - name: Rock_B
     prefab: {fileID: 919132149155446097, guid: 6199526073c6b31448c52b0278934b0d, type: 3}
+  - name: Rock_Beach
+    prefab: {fileID: 919132149155446097, guid: addaa9bd1b7d43d4a8358ef424c809e2, type: 3}
+  - name: Sand_Castle
+    prefab: {fileID: 919132149155446097, guid: 24ea370ff33290f45bfa041127ec2822, type: 3}
+  - name: Shell_A
+    prefab: {fileID: 919132149155446097, guid: 5f876157163f1e94782a6cbea62cd635, type: 3}
   - name: Sign
     prefab: {fileID: 919132149155446097, guid: 9cb88d7b77338ff43bdde65bbaac2f14, type: 3}
   - name: Silo
     prefab: {fileID: 919132149155446097, guid: a19b29b0b75ab064795d92173155b265, type: 3}
   - name: Stage
     prefab: {fileID: 919132149155446097, guid: be83231557c4ac74686105e5bf5b4bbc, type: 3}
+  - name: Starfish
+    prefab: {fileID: 919132149155446097, guid: 64cceb8d797956b4a884e28038fee580, type: 3}
   - name: Tractor
     prefab: {fileID: 919132149155446097, guid: 26700924a3ee9f748ac16710750f5fc0, type: 3}
   - name: Tree_Apple
     prefab: {fileID: 919132149155446097, guid: 1736dee26f0988245ab753752e5fb625, type: 3}
+  - name: Tree_Birch
+    prefab: {fileID: 919132149155446097, guid: ab9639de6f7a78847bd5d12f99526289, type: 3}
+  - name: Tree_Oak
+    prefab: {fileID: 919132149155446097, guid: b30af3aa641862f41a1bb4118c1c0f97, type: 3}
+  - name: Tree_Palm
+    prefab: {fileID: 919132149155446097, guid: 55d29b0354dd4c74aaab7e008d12a515, type: 3}
   - name: Tree_Pine
     prefab: {fileID: 919132149155446097, guid: ca0c86ed5b6d40e4a9234a5c082289da, type: 3}
   - name: Tree_Round
     prefab: {fileID: 919132149155446097, guid: 96fd9d736888f9344afdc5cfed4b8de8, type: 3}
+  - name: Tree_Stump
+    prefab: {fileID: 919132149155446097, guid: 16c9ca9f356f6a9478c8868b4820f53d, type: 3}
   - name: Trough
     prefab: {fileID: 919132149155446097, guid: 3a44d6fcbd9400e4aa10a27f4c5e0e14, type: 3}
   - name: Windmill
@@ -82,7 +146,9 @@ MonoBehaviour:
   - name: Windmill_Blades
     prefab: {fileID: 919132149155446097, guid: 279e5d31b3909f14e8ab30f73f42fdca, type: 3}
   clips:
+  - {fileID: 8300000, guid: 56c8b96c747f845429c405535d19f960, type: 3}
   - {fileID: 8300000, guid: 53e1b782faea11d468543ed870fe0639, type: 3}
+  - {fileID: 8300000, guid: c731c2b6b5805cf4e8eca4c6282558de, type: 3}
   - {fileID: 8300000, guid: 9ed70dbcb0f3b764a897e95d2980bee1, type: 3}
   - {fileID: 8300000, guid: 780907422e0fdb047a071540daa89cfa, type: 3}
   - {fileID: 8300000, guid: 0c428be7a21aab242b69e67b03165267, type: 3}

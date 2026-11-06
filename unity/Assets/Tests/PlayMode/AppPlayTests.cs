@@ -5,6 +5,7 @@ using System.Linq;
 using NUnit.Framework;
 using UnityEngine;
 using UnityEngine.TestTools;
+using UnityEngine.UIElements;
 
 namespace Mojimoji.Tests
 {
@@ -91,6 +92,53 @@ namespace Mojimoji.Tests
             foreach (var p in f.Pois.Where(p => p.type != "nap" && p.type != "dance"))
                 Assert.IsTrue(f.IsFree(f.PoiSpot(p, 1f, 0.3f), 0.25f), p.type);
             yield return null;
+        }
+
+        [UnityTest]
+        public IEnumerator BeachAndForestHaveTheirOwnSkyMusicAndWater()
+        {
+            MakeRecord("ね");
+            MakeRecord("こ");
+            _app.Director.SyncWithRecords(_app.Records, 40);
+            yield return null;
+            Color ranchSky = RenderSettings.skybox.GetColor("_Top");
+            Assert.AreEqual("bgm_ranch", _app.Audio.CurrentBgm);
+            foreach (var id in new[] { "beach", "forest" })
+            {
+                _app.ChangeField(id);
+                yield return null;
+                var f = _app.Field;
+                Assert.AreEqual(id, f.Id);
+                Assert.AreEqual(id, _app.Settings.fieldId);
+                Assert.IsNotNull(f.GroundCollider, id + ": 地面の 当たり判定");
+                Assert.IsNull(f.transform.Find("Fence"), id + ": さくは ない");
+                Assert.Greater(f.Obstacles.Count, 10, id + ": 物を よける");
+                Assert.AreEqual("bgm_" + id, _app.Audio.CurrentBgm, id + ": フィールドの BGM");
+                Assert.AreNotEqual(ranchSky, RenderSettings.skybox.GetColor("_Top"), id + ": 空の色");
+                Assert.AreEqual(2, _app.Director.Creatures.Count, id + ": もじっこ も おひっこし");
+                // 木・草・花は 海や小川の中に 生えていない
+                foreach (Transform t in f.transform)
+                {
+                    if (!(t.name.StartsWith("Tree_") || t.name.StartsWith("Bush") || t.name == "Fern")) continue;
+                    Assert.IsFalse(f.Layout.InWater(new Vector2(t.position.x, t.position.z)), $"{id}: {t.name} が 水の中 {t.position}");
+                }
+                foreach (var p in f.Pois.Where(p => p.type != "nap" && p.type != "dance"))
+                    Assert.IsTrue(f.IsFree(f.PoiSpot(p, 1f, 0.3f), 0.25f), id + ": " + p.type);
+                yield return Wait(2f);
+                foreach (var c in _app.Director.Creatures)
+                {
+                    var xz = new Vector2(c.transform.position.x, c.transform.position.z);
+                    Assert.IsTrue(f.IsInside(c.transform.position, -0.6f), $"{id}: {c.Record.ch} が 外に でた {xz}");
+                    Assert.IsFalse(f.Layout.InWater(xz), $"{id}: {c.Record.ch} が 水の中");
+                }
+            }
+            _app.ChangeField("ranch");
+            yield return null;
+            Assert.AreEqual("ranch", _app.Field.Id);
+            Assert.AreEqual("bgm_ranch", _app.Audio.CurrentBgm);
+            Assert.AreEqual(ranchSky, RenderSettings.skybox.GetColor("_Top"), "牧場の空に もどる");
+            Assert.IsNotNull(_app.Field.transform.Find("Fence"));
+            LogAssert.NoUnexpectedReceived();
         }
 
         [UnityTest]
@@ -280,6 +328,7 @@ namespace Mojimoji.Tests
             _app.Settings.kanjiLevel = 2;
             _app.Settings.authors.Add(new AuthorInfo { id = "a2", name = "ゆい", color = 1 });
             _app.SaveSettings();
+            _app.ChangeField("forest");
             // もういちど起動
             foreach (var go in Object.FindObjectsByType<GameObject>())
                 if (go != null && go.transform.parent == null) Object.Destroy(go);
@@ -293,6 +342,10 @@ namespace Mojimoji.Tests
             Assert.IsNotNull(clip);
             Assert.AreEqual(8000, clip.samples);
             Assert.IsNotNull(_app.Director.Find(r.id), "牧場に もどってくる");
+            Assert.AreEqual("forest", _app.Field.Id, "おわりに あそんだ フィールドで はじまる");
+            Assert.AreEqual("bgm_forest", _app.Audio.CurrentBgm);
+            Assert.IsTrue(_app.UI.Root.Query<Label>().ToList().Any(l => l.text == "もり"), "左上の ボタンも「もり」");
+            Assert.IsFalse(_app.UI.Root.Query<Label>().ToList().Any(l => l.text == "ぼくじょう"));
         }
 
         [UnityTest]
@@ -388,16 +441,42 @@ namespace Mojimoji.Tests
             var stage = GameObject.Find("TitleStage");
             Assert.IsNotNull(stage, "立体の もじもじ");
             Assert.AreEqual(4, stage.transform.childCount);
-            Assert.AreEqual(UnityEngine.UIElements.DisplayStyle.None, _app.UI.HudLayer.resolvedStyle.display);
+            Assert.AreEqual(DisplayStyle.None, _app.UI.HudLayer.resolvedStyle.display);
             Assert.IsFalse(_app.Cam.InputEnabled, "タイトルの あいだは カメラを うごかさない");
             yield return new WaitForSeconds(0.5f);
             _app.StartFromTitle();
             yield return null;
             Assert.IsFalse(_app.TitleShowing);
             Assert.IsTrue(_app.Cam.InputEnabled);
-            Assert.AreEqual(UnityEngine.UIElements.DisplayStyle.Flex, _app.UI.HudLayer.resolvedStyle.display);
+            Assert.AreEqual(DisplayStyle.Flex, _app.UI.HudLayer.resolvedStyle.display);
             yield return null;
             Assert.IsNull(GameObject.Find("TitleStage"));
+        }
+
+        [UnityTest]
+        public IEnumerator AlbumThumbnailsAre3DRendersOfTheStrokes()
+        {
+            var r = MakeRecord("あ");
+            var tex = _app.Thumbs.Render(r);
+            Assert.AreEqual(Thumbnails.Size, tex.width);
+            var px = tex.GetPixels32();
+            int opaque = px.Count(p => p.a > 128);
+            Assert.Greater(opaque, px.Length / 20, "文字が 写っている");
+            Assert.Less(px[0].a, 10, "背景は とうめい");
+            // ずかんでは あとから 入る
+            Texture2D got = null;
+            Assert.IsNull(_app.Thumbs.Get(MakeRecord("い"), t => got = t));
+            yield return null;
+            yield return null;
+            Assert.IsNotNull(got);
+            _app.UI.Album.Open();
+            yield return null;
+            yield return null;
+            yield return null;
+            var pics = _app.UI.Album.Screen.Query<VisualElement>("album-thumb").ToList();
+            Assert.GreaterOrEqual(pics.Count, 2);
+            Assert.IsTrue(pics.All(p => p.resolvedStyle.backgroundImage.texture != null), "ずかんの タイルに 立体の サムネイル");
+            _app.UI.CloseScreen();
         }
 
         [UnityTest]

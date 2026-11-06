@@ -16,11 +16,20 @@ namespace Mojimoji
         public float playRadius = 16f;
         public float fenceRadius = 18f;
         public float fenceSegment = 2f;
+        /// <summary>さくの物の名前（"" なら さくは 作らない。うみべ・もり は 木や海が まわりを かこむ）</summary>
+        public string fenceKit = "Fence_Section";
+        public string gateKit = "Fence_Gate";
         public float gateAngle = 180f;
         public float gateWidth = 3f;
         public float groundRadius = 90f;
         public float flatRadius = 21f;
         public float pathWidth = 2f;
+        /// <summary>浜の線（z）。0 なら 海はない。なみうちぎわ は ShoreZ(x)</summary>
+        public float shore;
+        /// <summary>小川の線（z）。0 なら 小川はない。まん中は StreamZ(x)</summary>
+        public float stream;
+        public string bgm = "bgm_ranch";
+        public EnvData env = new EnvData();
         public List<PathData> paths = new List<PathData>();
         public CircleData plaza;
         public StageData stage;
@@ -45,6 +54,22 @@ namespace Mojimoji
             var ta = Resources.Load<TextAsset>("Fields/" + id);
             if (ta == null) throw new InvalidOperationException($"Resources/Fields/{id}.json がありません");
             return Parse(ta.text);
+        }
+
+        public bool HasFence => !string.IsNullOrEmpty(fenceKit);
+
+        /// <summary>なみうちぎわ（blender/scripts/build_beach_kit.py の shore_z と同じ）</summary>
+        public float ShoreZ(float x) => shore + 2f * Mathf.Sin(x * 0.15f);
+
+        /// <summary>小川の まん中（blender/scripts/build_forest_kit.py の stream_z と同じ）</summary>
+        public float StreamZ(float x) => stream + 2f * Mathf.Sin(x * 0.12f);
+
+        /// <summary>海・小川の中か（margin だけ ひろく見る）。木や草は 水の中に 生やさない</summary>
+        public bool InWater(Vector2 xz, float margin = 0f)
+        {
+            if (shore > 0f && xz.y > ShoreZ(xz.x) - margin) return true;
+            if (stream > 0f && Mathf.Abs(xz.y - StreamZ(xz.x)) < 1.8f + margin) return true;
+            return false;
         }
 
         public float ObstacleRadius(string kit)
@@ -101,6 +126,25 @@ namespace Mojimoji
         public int seed;
         public bool inside;
         public bool combine;
+        /// <summary>南がわ（カメラの手前と よこ）だけに ちらす。海の むこうには 置かない</summary>
+        public bool south;
+    }
+
+    /// <summary>空・きり・光（色は "#rrggbb"）。フィールドごとに ちがう空気にする</summary>
+    [Serializable]
+    public class EnvData
+    {
+        public string skyTop = "#5cb3fa", skyHorizon = "#d4f0ff", skyBottom = "#b8dbf2";
+        public string fog = "#cce6fa";
+        public float fogStart = 60f, fogEnd = 260f;
+        public string sun = "#fff2db";
+        public float sunIntensity = 1.35f, sunPitch = 50f, sunYaw = -32f;
+        public string ambientSky = "#b8d6fa", ambientEquator = "#b8cca8", ambientGround = "#6b7557";
+
+        public static Color Hex(string h, Color fallback)
+        {
+            return !string.IsNullOrEmpty(h) && ColorUtility.TryParseHtmlString(h, out var c) ? c : fallback;
+        }
     }
 
     [Serializable]
@@ -130,7 +174,7 @@ namespace Mojimoji
     }
 
     /// <summary>
-    /// えらべるフィールドの一覧。いまは「ぼくじょう」だけが遊べて、ほかは「じゅんびちゅう」。
+    /// えらべるフィールドの一覧。「ぼくじょう」「うみべ」「もり」で遊べる。「うちゅう」は「じゅんびちゅう」。
     /// 新しいフィールドは、Resources/Fields/{id}.json（配置）と Blender のキット（build_{id}_kit.py）を足して、ここに 1 行足す。
     /// </summary>
     public static class FieldRegistry
@@ -147,8 +191,8 @@ namespace Mojimoji
         public static readonly List<Info> All = new List<Info>
         {
             new Info { Id = "ranch", Name = "ぼくじょう", Ready = true, Color = new Color32(0x8f, 0xd4, 0x5e, 0xff), Emoji = "牧" },
-            new Info { Id = "beach", Name = "うみべ", Ready = false, Color = new Color32(0x5c, 0xc4, 0xf0, 0xff), Emoji = "海" },
-            new Info { Id = "forest", Name = "もり", Ready = false, Color = new Color32(0x4f, 0xa8, 0x5c, 0xff), Emoji = "森" },
+            new Info { Id = "beach", Name = "うみべ", Ready = true, Color = new Color32(0x5c, 0xc4, 0xf0, 0xff), Emoji = "海" },
+            new Info { Id = "forest", Name = "もり", Ready = true, Color = new Color32(0x4f, 0xa8, 0x5c, 0xff), Emoji = "森" },
             new Info { Id = "space", Name = "うちゅう", Ready = false, Color = new Color32(0x6e, 0x5c, 0xc8, 0xff), Emoji = "星" },
         };
 

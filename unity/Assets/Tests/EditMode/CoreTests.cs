@@ -462,6 +462,48 @@ namespace Mojimoji.Tests
         }
     }
 
+    public class VoiceTests
+    {
+        static float Rms(float[] s) => Mathf.Sqrt(s.Sum(x => x * x) / Mathf.Max(1, s.Length));
+
+        [Test]
+        public void QuietRecordingsBecomeLoud()
+        {
+            int rate = 16000;
+            var quiet = Enumerable.Range(0, rate).Select(i => Mathf.Sin(i * 0.06f) * 0.03f * (i > 2000 && i < 14000 ? 1f : 0f)).ToArray();
+            var o = VoiceRecorder.Clean(quiet, rate);
+            Assert.Greater(o.Length, rate / 2, "しずかな所だけ 切る");
+            Assert.Greater(Rms(o), 0.15f, "小さい声も よく聞こえる大きさに");
+            Assert.LessOrEqual(o.Max(Mathf.Abs), 1f);
+        }
+
+        [Test]
+        public void LoudRecordingsDoNotClip()
+        {
+            var loud = Enumerable.Range(0, 16000).Select(i => Mathf.Sin(i * 0.05f) * 0.99f).ToArray();
+            var o = VoiceRecorder.Clean(loud, 16000);
+            Assert.LessOrEqual(o.Max(Mathf.Abs), 1f);
+        }
+
+        [Test]
+        public void PlaybackGainFollowsTheSetting()
+        {
+            var s = Enumerable.Range(0, 8000).Select(i => Mathf.Sin(i * 0.05f) * 0.3f).ToArray();
+            var big = VoiceRecorder.WithGain(s, 2.4f);
+            var small = VoiceRecorder.WithGain(s, 0.6f);
+            Assert.Greater(Rms(big), Rms(s) * 1.5f);
+            Assert.Less(Rms(small), Rms(s));
+            Assert.LessOrEqual(big.Max(Mathf.Abs), 1f, "大きくしても われない");
+            Assert.AreEqual(s[100], VoiceRecorder.WithGain(s, 1f)[100], "ふつう は そのまま");
+            var st = new AppSettings();
+            st.EnsureDefaults();
+            Assert.AreEqual(1.6f, st.VoiceGain, 1e-4f, "はじめは「おおきい」");
+            st.voiceVolume = 9;
+            st.EnsureDefaults();
+            Assert.AreEqual(AppSettings.VoiceGains.Length - 1, st.voiceVolume);
+        }
+    }
+
     public class TracerTests
     {
         [Test]

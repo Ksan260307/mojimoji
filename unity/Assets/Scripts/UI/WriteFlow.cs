@@ -92,7 +92,7 @@ namespace Mojimoji
             _recorder = null;
             App.Audio.Duck(false);
             _ui.CloseScreen();
-            App.Audio.PlayBgm("bgm_ranch");
+            App.Audio.PlayBgm(App.FieldBgm);
         }
 
         void Back()
@@ -683,8 +683,9 @@ namespace Mojimoji
         void PlayRecorded()
         {
             if (_voice == null || _voice.Length == 0) return;
-            var clip = AudioClip.Create("preview", _voice.Length, 1, _voiceRate, false);
-            clip.SetData(_voice, 0);
+            var s = VoiceRecorder.WithGain(_voice, App.Settings.VoiceGain);
+            var clip = AudioClip.Create("preview", s.Length, 1, _voiceRate, false);
+            clip.SetData(s, 0);
             App.Audio.PlayVoice(clip, 1f, true);
         }
 

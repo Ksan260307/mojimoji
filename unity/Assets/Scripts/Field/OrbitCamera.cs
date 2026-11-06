@@ -32,7 +32,22 @@ namespace Mojimoji
         public event Action<Vector2> Tapped;
         /// <summary>カメラを動かしはじめた（ついていく をやめる、など）</summary>
         public event Action UserMoved;
-        public bool InputEnabled = true;
+        /// <summary>
+        /// 牧場の操作を うけつけるか（ダイアログ・画面の あいだは false）。
+        /// もどした フレームに 押された分は むし する（ダイアログの ボタンを 押して とじた 同じ指・クリックで、うしろの もじっこ を えらばない）
+        /// </summary>
+        public bool InputEnabled
+        {
+            get => _inputEnabled;
+            set
+            {
+                if (value && !_inputEnabled) _enabledFrame = Time.frameCount;
+                _inputEnabled = value;
+            }
+        }
+        bool _inputEnabled = true;
+        int _enabledFrame = -1;
+        bool JustEnabled => Time.frameCount <= _enabledFrame + 1;
 
         public Transform Follow;
 
@@ -176,7 +191,7 @@ namespace Mojimoji
                         _t0Start = p;
                         _t0Time = Time.unscaledTime;
                         _touchDragged = false;
-                        _touchBlocked = IsOverUi != null && IsOverUi(p);
+                        _touchBlocked = JustEnabled || (IsOverUi != null && IsOverUi(p));
                     }
                     _t0Last = p;
                     _touchCount = 1;
@@ -229,7 +244,7 @@ namespace Mojimoji
             if (!_mouseDown)
             {
                 int btn = m.leftButton.wasPressedThisFrame ? 0 : m.rightButton.wasPressedThisFrame ? 1 : m.middleButton.wasPressedThisFrame ? 2 : -1;
-                if (btn >= 0 && (IsOverUi == null || !IsOverUi(pos)))
+                if (btn >= 0 && !JustEnabled && (IsOverUi == null || !IsOverUi(pos)))
                 {
                     _mouseDown = true;
                     _mouseButton = btn;

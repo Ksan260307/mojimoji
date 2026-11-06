@@ -421,7 +421,7 @@ namespace Mojimoji
 
         public void PartyEnded()
         {
-            App?.Audio.PlayBgm("bgm_ranch");
+            App?.Audio.PlayBgm(App.FieldBgm);
         }
 
         // ------------------------------------------------------------------

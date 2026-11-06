@@ -80,32 +80,36 @@ namespace Mojimoji
             return _clipMap.TryGetValue(name, out var clip) ? clip : null;
         }
 
+        /// <summary>地面（当たり判定をつけて、外の丘に 木を のせる）</summary>
+        public static bool IsGround(string kit) => kit.EndsWith("_Ground");
+
+        /// <summary>遠くの 山なみ・島（かげを うけない）</summary>
+        public static bool IsFarScenery(string kit) => kit.EndsWith("_Backdrop") || kit.EndsWith("_Islands");
+
+        /// <summary>地面と 遠くの景色（輪郭線なし・かげを 落とさない）</summary>
+        public static bool IsScenery(string kit) => IsGround(kit) || IsFarScenery(kit);
+
+        // 水（頂点カラーのアルファ = 深さ）
+        static readonly HashSet<string> WaterKits = new HashSet<string> { "Pond_Water", "Beach_Sea", "Forest_Stream" };
+
+        // 風でゆれる物（頂点カラーのアルファ = ゆれの重み。Blender で wind() を つけた物だけ）
+        static readonly HashSet<string> WindKits = new HashSet<string>
+        {
+            "Tree_Round", "Tree_Apple", "Tree_Pine", "Bush", "Flower_Bed", "Flowers_Wild", "Grass_Tuft", "Stage", "Pond_Rim",
+            "Tree_Palm", "Bush_Hibiscus", "Beach_Stage",
+            "Tree_Oak", "Tree_Birch", "Bush_Berry", "Forest_Flowers", "Fern", "Mushroom_Small",
+        };
+
+        public static bool IsWindy(string kit) => WindKits.Contains(kit);
+
         /// <summary>物の名前から、使うマテリアルをきめる</summary>
         public Material MaterialFor(string kit)
         {
-            switch (kit)
-            {
-                case "Ranch_Ground":
-                case "Ranch_Backdrop":
-                    return toonFlat;
-                case "Pond_Water":
-                    return water;
-                case "Cloud_A":
-                case "Cloud_B":
-                    return cloud;
-                case "Tree_Round":
-                case "Tree_Apple":
-                case "Tree_Pine":
-                case "Bush":
-                case "Flower_Bed":
-                case "Flowers_Wild":
-                case "Grass_Tuft":
-                case "Stage":
-                case "Pond_Rim":
-                    return toonWind;
-                default:
-                    return toon;
-            }
+            if (IsScenery(kit)) return toonFlat;
+            if (WaterKits.Contains(kit)) return water;
+            if (kit.StartsWith("Cloud")) return cloud;
+            if (IsWindy(kit)) return toonWind;
+            return toon;
         }
     }
 }

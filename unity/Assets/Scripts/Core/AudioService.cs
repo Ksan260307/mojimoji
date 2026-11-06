@@ -109,7 +109,7 @@ namespace Mojimoji
             if (_bgm == null) return;
             _voiceCooldown -= Time.unscaledDeltaTime;
             _fadeT = Mathf.Min(1f, _fadeT + Time.unscaledDeltaTime / 1.2f);
-            float ducking = _voice != null && _voice.isPlaying ? 0.45f : 1f;
+            float ducking = _voice != null && _voice.isPlaying ? 0.2f : 1f;
             _duck = Mathf.MoveTowards(_duck, _duckTarget * ducking, Time.unscaledDeltaTime * 2f);
             float vol = BgmOn ? BgmVolume * _duck : 0f;
             _bgm[_bgmIndex].volume = vol * _fadeT;

@@ -125,6 +125,20 @@ class AudioTests(unittest.TestCase):
         beats = len(x) / make_audio.SR * make_audio.DANCE_BPM / 60.0
         self.assertAlmostEqual(beats, make_audio.DANCE_BARS * 4, delta=0.01)
 
+    def test_field_loops_are_whole_bars(self):
+        for fn, bpm, per_bar in ((make_audio.beach_bgm, make_audio.BEACH_BPM, 4), (make_audio.forest_bgm, make_audio.FOREST_BPM, 3)):
+            x = fn()
+            beats = len(x) / make_audio.SR * bpm / 60.0
+            self.assertAlmostEqual(beats / per_bar, round(beats / per_bar), delta=0.01, msg=fn.__name__)
+            self.assertLessEqual(float(abs(x).max()), 1.0)
+            self.assertGreater(float(abs(x).max()), 0.3)
+
+    def test_every_field_has_its_bgm(self):
+        for name in ("ranch", "beach", "forest"):
+            with open(os.path.join(ROOT, "unity", "Assets", "Resources", "Fields", name + ".json"), encoding="utf-8") as f:
+                lay = json.load(f)
+            self.assertIn(lay["bgm"], make_audio.BGM, name)
+
     def test_sounds_do_not_clip(self):
         for name, fn in make_audio.SE.items():
             x = fn()
@@ -153,40 +167,87 @@ class AudioTests(unittest.TestCase):
             shutil.rmtree(d)
 
 
+FIELDS = ("ranch", "beach", "forest")
+
+
+def load_field(name):
+    with open(os.path.join(ROOT, "unity", "Assets", "Resources", "Fields", name + ".json"), encoding="utf-8") as f:
+        return json.load(f)
+
+
+def water_z(layout, x):
+    """海（なみうちぎわ）・小川（まん中）の z。Unity の FieldLayoutData.ShoreZ / StreamZ と同じ"""
+    if layout.get("shore", 0) > 0:
+        return layout["shore"] + 2.0 * math.sin(x * 0.15)
+    if layout.get("stream", 0) > 0:
+        return layout["stream"] + 2.0 * math.sin(x * 0.12)
+    return None
+
+
 class LayoutTests(unittest.TestCase):
     def setUp(self):
-        with open(os.path.join(ROOT, "unity", "Assets", "Resources", "Fields", "ranch.json"), encoding="utf-8") as f:
-            self.layout = json.load(f)
+        self.layouts = {n: load_field(n) for n in FIELDS}
         self.models = os.path.join(ROOT, "unity", "Assets", "Art", "Models")
 
     def test_every_kit_has_a_model(self):
-        kits = {p["kit"] for p in self.layout["props"]} | {s["kit"] for s in self.layout["scatter"]}
-        kits |= {"Fence_Section", "Fence_Gate", "Windmill_Blades", "Cloud_A", "Cloud_B", "Apple"}
-        for k in kits:
-            self.assertTrue(os.path.exists(os.path.join(self.models, k + ".fbx")), k)
+        for name, lay in self.layouts.items():
+            kits = {p["kit"] for p in lay["props"]} | {s["kit"] for s in lay["scatter"]} | {k["name"] for k in lay["kits"]}
+            kits |= {"Cloud_A", "Cloud_B", "Apple"}
+            for key in ("fenceKit", "gateKit"):
+                kits |= {lay[key]} if lay.get(key, "x") else set()
+            if name == "ranch":
+                kits |= {"Fence_Section", "Fence_Gate", "Windmill_Blades"}
+            for k in kits:
+                self.assertTrue(os.path.exists(os.path.join(self.models, k + ".fbx")), f"{name}: {k}")
 
     def test_points_of_interest_are_inside_the_fence(self):
-        R = self.layout["playRadius"]
-        for p in self.layout["pois"]:
-            self.assertLess(math.hypot(p["x"], p["z"]), R, p)
-        types = {p["type"] for p in self.layout["pois"]}
-        for t in ("eat", "drink", "nap", "flowers", "play", "dance"):
-            self.assertIn(t, types)
+        for name, lay in self.layouts.items():
+            R = lay["playRadius"]
+            for p in lay["pois"]:
+                d = math.hypot(p["x"], p["z"])
+                if p["type"] == "drink" and water_z(lay, p["x"]) is not None:
+                    # 海・小川の 水のみ場は 水べ。輪の 手前は 遊ぶ所の中
+                    self.assertLess(d - p["r"], R, f"{name}: {p}")
+                    self.assertLess(abs(p["z"] - water_z(lay, p["x"])), 2.0, f"{name}: 水のみ場が 水べに ない")
+                else:
+                    self.assertLess(d, R, f"{name}: {p}")
+            types = {p["type"] for p in lay["pois"]}
+            for t in ("eat", "drink", "nap", "flowers", "play", "dance"):
+                self.assertIn(t, types, name)
+
+    def test_play_area_stays_out_of_the_water(self):
+        for name, lay in self.layouts.items():
+            if water_z(lay, 0.0) is None:
+                continue
+            R = lay["playRadius"]
+            for i in range(73):
+                a = 2 * math.pi * i / 72
+                x, z = math.sin(a) * R, math.cos(a) * R
+                self.assertLess(z, water_z(lay, x) - 1.0, f"{name}: 遊ぶ所の ふち ({x:.1f}, {z:.1f}) が 水に はいる")
 
     def test_props_inside_do_not_overlap(self):
-        obst = {k["name"]: k["obstacle"] for k in self.layout["kits"]}
-        props = [p for p in self.layout["props"] if p["kit"] in obst and p["kit"] != "Pond_Rim"]
-        for i, a in enumerate(props):
-            for b in props[i + 1:]:
-                d = math.hypot(a["x"] - b["x"], a["z"] - b["z"])
-                ra = obst[a["kit"]] * a.get("s", 1)
-                rb = obst[b["kit"]] * b.get("s", 1)
-                self.assertGreater(d, (ra + rb) * 0.6, f"{a['kit']} と {b['kit']} が かさなる")
+        for name, lay in self.layouts.items():
+            obst = {k["name"]: k["obstacle"] for k in lay["kits"]}
+            props = [p for p in lay["props"] if p["kit"] in obst and p["kit"] != "Pond_Rim"]
+            for i, a in enumerate(props):
+                for b in props[i + 1:]:
+                    d = math.hypot(a["x"] - b["x"], a["z"] - b["z"])
+                    ra = obst[a["kit"]] * a.get("s", 1)
+                    rb = obst[b["kit"]] * b.get("s", 1)
+                    self.assertGreater(d, (ra + rb) * 0.6, f"{name}: {a['kit']} と {b['kit']} が かさなる")
 
     def test_paths_are_flat_pairs(self):
-        for p in self.layout["paths"]:
-            self.assertEqual(len(p["pts"]) % 2, 0)
-            self.assertGreaterEqual(len(p["pts"]), 4)
+        for name, lay in self.layouts.items():
+            for p in lay["paths"]:
+                self.assertEqual(len(p["pts"]) % 2, 0, name)
+                self.assertGreaterEqual(len(p["pts"]), 4, name)
+
+    def test_environment_colors(self):
+        for name, lay in self.layouts.items():
+            env = lay["env"]
+            for k in ("skyTop", "skyHorizon", "skyBottom", "fog", "sun", "ambientSky", "ambientEquator", "ambientGround"):
+                self.assertRegex(env[k], r"^#[0-9a-fA-F]{6}$", f"{name}: {k}")
+            self.assertLess(env["fogStart"], env["fogEnd"], name)
 
 
 class CheckBuildTests(unittest.TestCase):

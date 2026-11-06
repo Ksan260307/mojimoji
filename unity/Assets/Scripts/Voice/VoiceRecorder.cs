@@ -117,7 +117,14 @@ namespace Mojimoji
             Samples = null;
         }
 
-        /// <summary>前後のしずかな所を切り、大きさをそろえ、はしを なめらかに</summary>
+        /// <summary>声の大きさの めやす（RMS）。0.22 で、スマホ・タブレットの スピーカーでも よく聞こえる</summary>
+        public const float TargetRms = 0.22f;
+
+        /// <summary>
+        /// 前後のしずかな所を切り、大きさをそろえ、はしを なめらかに。
+        /// ピークで そろえると、声の小さい子・マイクの遠い端末で 小さく聞こえるので、
+        /// 声のある所の RMS を TargetRms に そろえ（さいだい 12 倍）、こえすぎた所は やわらかく おさえる（リミッター）。
+        /// </summary>
         public static float[] Clean(float[] raw, int rate)
         {
             if (raw == null || raw.Length == 0) return raw;
@@ -125,7 +132,7 @@ namespace Mojimoji
             float peak = 0;
             foreach (var v in raw) peak = Mathf.Max(peak, Mathf.Abs(v));
             if (peak < 1e-4f) return new float[0];
-            float th = Mathf.Max(0.02f, peak * 0.08f);
+            float th = Mathf.Max(0.01f, peak * 0.08f);
             int start = 0, end = raw.Length;
             for (int i = 0; i + win <= raw.Length; i += win)
             {
@@ -137,8 +144,19 @@ namespace Mojimoji
             }
             if (end <= start) return new float[0];
             var o = new float[end - start];
-            float g = 0.9f / peak;
-            for (int i = 0; i < o.Length; i++) o[i] = raw[start + i] * g;
+            System.Array.Copy(raw, start, o, 0, o.Length);
+            // 声のある所（ピークの 15% をこえる 10 ms のまど）の RMS
+            double sum = 0;
+            int n = 0;
+            for (int i = 0; i + win <= o.Length; i += win)
+            {
+                if (WindowPeak(o, i, win) < peak * 0.15f) continue;
+                for (int k = i; k < i + win; k++) sum += o[k] * o[k];
+                n += win;
+            }
+            float rms = n > 0 ? Mathf.Sqrt((float)(sum / n)) : peak * 0.3f;
+            float gain = Mathf.Clamp(TargetRms / Mathf.Max(1e-4f, rms), 0.5f, 12f);
+            ApplyGain(o, gain);
             int fade = Mathf.Min(o.Length / 4, rate / 100);
             for (int i = 0; i < fade; i++)
             {
@@ -146,6 +164,33 @@ namespace Mojimoji
                 o[i] *= k;
                 o[o.Length - 1 - i] *= k;
             }
+            return o;
+        }
+
+        /// <summary>大きくして、1 をこえないように やわらかく おさえる（0.8 までは そのまま）</summary>
+        public static void ApplyGain(float[] s, float gain)
+        {
+            const float knee = 0.8f;
+            for (int i = 0; i < s.Length; i++)
+            {
+                float x = s[i] * gain;
+                float a = Mathf.Abs(x);
+                if (a > knee)
+                {
+                    // knee から上は、1 に ちかづくように まるめる
+                    float over = a - knee;
+                    a = knee + (1f - knee) * (1f - Mathf.Exp(-over / (1f - knee)));
+                    x = Mathf.Sign(x) * a;
+                }
+                s[i] = x;
+            }
+        }
+
+        /// <summary>せっていの「こえの おおきさ」をかけた、再生用の コピー</summary>
+        public static float[] WithGain(float[] s, float gain)
+        {
+            var o = (float[])s.Clone();
+            if (Mathf.Abs(gain - 1f) > 1e-3f) ApplyGain(o, gain);
             return o;
         }
 

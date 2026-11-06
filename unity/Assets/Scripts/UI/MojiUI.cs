@@ -70,6 +70,7 @@ namespace Mojimoji
             _layers = new[] { HudLayer, ProfileLayer, ScreenLayer, TitleLayer, ToastLayer, ModalLayer };
 
             Hud = new HudView(this);
+            Hud.Refresh();
             HudLayer.Add(Hud.Root);
             Profile = new ProfileView(this);
             Write = new WriteFlow(this);
@@ -436,8 +437,10 @@ namespace Mojimoji
 
         public void Refresh()
         {
-            var info = FieldRegistry.Find(_ui.App.Settings.fieldId);
-            if (info != null) _fieldName.text = info.Name;
+            // 今 いる フィールド（おわりに あそんだ フィールドで はじまる）
+            var app = _ui.App;
+            var info = FieldRegistry.Find(app.Field != null ? app.Field.Id : app.Settings.fieldId);
+            if (info != null && _fieldName != null) _fieldName.text = info.Name;
         }
 
         public void Tick()

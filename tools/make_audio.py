@@ -25,6 +25,8 @@ DANCE_BPM = 124
 DANCE_BARS = 16
 RANCH_BPM = 108
 WRITE_BPM = 84
+BEACH_BPM = 96
+FOREST_BPM = 92
 
 
 # ---------------------------------------------------------------------------
@@ -120,6 +122,83 @@ def clap(vel=1.0, seed=3):
 def woodblock(freq=1200, vel=1.0):
     t = t_axis(0.12)
     return fade_tail(np.sin(2 * math.pi * freq * t) * env_ad(len(t), 0.0005, 0.018) * vel)
+
+
+def steel_drum(freq, dur=0.8, vel=1.0):
+    """スチールパン（うみべ のメロディ）"""
+    t = t_axis(dur)
+    n = len(t)
+    x = np.sin(2 * math.pi * freq * t) * env_ad(n, 0.003, 0.32)
+    x += 0.45 * np.sin(2 * math.pi * freq * 2.0 * t) * env_ad(n, 0.002, 0.14)
+    x += 0.22 * np.sin(2 * math.pi * freq * 3.01 * t) * env_ad(n, 0.001, 0.06)
+    x += 0.12 * np.sin(2 * math.pi * freq * 1.5 * t) * env_ad(n, 0.004, 0.09)
+    return fade_tail(x * vel)
+
+
+def uke(freq, dur=0.5, vel=1.0):
+    """ウクレレの 1 本の弦"""
+    t = t_axis(dur)
+    x = np.zeros_like(t)
+    for h in range(1, 6):
+        x += np.sin(2 * math.pi * freq * h * t) * env_ad(len(t), 0.002, 0.28 / math.sqrt(h)) / h ** 1.3
+    return fade_tail(x * vel)
+
+
+def strum(freqs, down=True, vel=1.0, dur=0.5):
+    """和音を じゃらん と ならす（弦ごとに すこし ずらす）"""
+    order = freqs if down else list(reversed(freqs))
+    out = np.zeros(int(SR * (dur + 0.06)))
+    for i, f in enumerate(order):
+        x = uke(f, dur, vel * (1.0 if i == 0 else 0.8))
+        k = int(SR * 0.012 * i)
+        m = min(len(x), len(out) - k)
+        out[k:k + m] += x[:m]
+    return out
+
+
+def harp(freq, dur=1.3, vel=1.0):
+    """ハープ（もり の アルペジオ）"""
+    t = t_axis(dur)
+    ph = 2 * math.pi * freq * t
+    x = (np.sin(ph) + 0.28 * np.sin(2 * ph) + 0.08 * np.sin(3 * ph)) * env_ad(len(t), 0.002, 0.5)
+    return fade_tail(x * vel)
+
+
+def flute(freq, dur, vel=1.0, seed=0):
+    """やわらかい 笛（ビブラートと 息の音）"""
+    t = t_axis(dur)
+    vib = 1.0 + 0.006 * np.sin(2 * math.pi * 5.2 * t) * np.clip((t - 0.15) / 0.3, 0, 1)
+    ph = 2 * math.pi * np.cumsum(freq * vib) / SR
+    x = np.sin(ph) + 0.18 * np.sin(2 * ph) + 0.05 * np.sin(3 * ph)
+    rng = np.random.default_rng(seed)
+    breath = np.convolve(rng.standard_normal(len(t)), np.ones(6) / 6, "same") * 0.05
+    a = np.clip(t / 0.07, 0, 1) * np.clip((dur - t) / 0.14, 0, 1)
+    return (x + breath) * a * vel
+
+
+def bird(vel=1.0):
+    """小鳥の さえずり（ピピッ）"""
+    out = np.zeros(int(SR * 0.42))
+    for k, (f0, f1) in enumerate(((2600, 3900), (2900, 4300), (2500, 3600))):
+        t = t_axis(0.075)
+        f = f0 + (f1 - f0) * (t / 0.075) ** 0.6
+        ph = 2 * math.pi * np.cumsum(f) / SR
+        x = np.sin(ph) * np.sin(np.pi * t / 0.075) ** 2
+        i = int(SR * 0.12 * k)
+        out[i:i + len(x)] += x
+    return out * vel
+
+
+def ocean(dur, swell_sec, seed=0, vel=1.0):
+    """波の音（ひくい ざあ… が swell_sec ごとに 寄せては かえす）"""
+    rng = np.random.default_rng(seed)
+    n = int(round(SR * dur))
+    x = rng.standard_normal(n)
+    for k in (24, 12):
+        x = np.convolve(x, np.ones(k) / k, "same")
+    t = np.arange(n) / SR
+    env = (0.5 - 0.5 * np.cos(2 * math.pi * t / swell_sec)) ** 1.5
+    return x / (np.max(np.abs(x)) + 1e-9) * env * vel
 
 
 def mix_into(buf, x, at_sec, gain=1.0):
@@ -272,6 +351,91 @@ def dance_bgm():
                 mix_into(buf, marimba(note_hz(n), 0.4, 0.55), t0 + k * beat * 0.5)
         mix_into(buf, pad([note_hz(n) for n in tri], beat * 4 + 0.1, 0.12), t0)
     return soft_clip(normalize(buf, 0.85)) * 0.88
+
+
+def beach_bgm():
+    """うみべ：ウクレレの じゃらん と スチールパン、うしろで 波の音"""
+    bpm = BEACH_BPM
+    beat = 60.0 / bpm
+    prog = ["C", "F", "G", "C", "Am", "F", "G", "G", "C", "F", "G", "C", "Am", "F", "G", "C"]
+    buf = np.zeros(int(round(SR * beat * 4 * len(prog))))
+    mel = [
+        [G, 0, C + 12, 0, E + 12, 0, D + 12, C + 12],
+        [A, 0, C + 12, 0, F + 12, 0, E + 12, 0],
+        [D + 12, 0, B, 0, G, 0, A, B],
+        [C + 12, 0, 0, 0, G, 0, 0, 0],
+        [E + 12, 0, E + 12, D + 12, C + 12, 0, A, 0],
+        [C + 12, 0, A, 0, F, 0, A, C + 12],
+        [D + 12, 0, D + 12, 0, B, 0, G, 0],
+        [D + 12, 0, 0, 0, B, 0, D + 12, 0],
+        [E + 12, 0, G + 12, 0, E + 12, 0, C + 12, 0],
+        [F + 12, 0, E + 12, 0, C + 12, 0, A, 0],
+        [B, 0, D + 12, 0, G + 12, 0, F + 12, 0],
+        [E + 12, 0, 0, 0, C + 12, 0, 0, 0],
+        [A, C + 12, E + 12, 0, A + 12, 0, G + 12, 0],
+        [F + 12, 0, E + 12, 0, C + 12, 0, A, 0],
+        [G, 0, A, 0, B, 0, D + 12, 0],
+        [C + 12, 0, 0, 0, 0, 0, 0, 0],
+    ]
+    # ウクレレの きざみ（拍, 下ろす？）：D - D U - U D U
+    pattern = [(0, True), (1, True), (1.5, False), (2.5, False), (3, True), (3.5, False)]
+    for b, name in enumerate(prog):
+        root, tri = CHORDS[name]
+        t0 = b * 4 * beat
+        chord = [note_hz(n) for n in sorted(tri + [tri[0] + 12])]
+        for step, down in pattern:
+            mix_into(buf, strum(chord, down, 0.32 if down else 0.22, 0.45), t0 + step * beat)
+        for k, step in enumerate((0, 2, 3.5)):
+            mix_into(buf, pluck_bass(note_hz(root + (7 if k == 1 else 0)), 0.42, 0.5), t0 + step * beat)
+        for k in range(8):
+            n = mel[b][k]
+            if n:
+                mix_into(buf, steel_drum(note_hz(n), 0.8, 0.5), t0 + k * beat * 0.5)
+        for k in (1, 3):
+            mix_into(buf, noise_burst(0.07, 0.02, 0.05, seed=200 + b * 4 + k, hp=0.9), t0 + k * beat + beat * 0.5)
+    buf += ocean(len(buf) / SR, beat * 8, seed=5, vel=0.08)
+    return soft_clip(normalize(buf, 0.8)) * 0.85
+
+
+def forest_bgm():
+    """もり：3 拍子。ハープの アルペジオ と 笛、ときどき 小鳥"""
+    bpm = FOREST_BPM
+    beat = 60.0 / bpm
+    Bb = 70
+    prog = ["F", "Dm", "Bb", "C", "F", "Am", "Bb", "C", "F", "Dm", "Bb", "C", "Dm", "Bb", "C", "F"]
+    buf = np.zeros(int(round(SR * beat * 3 * len(prog))))
+    # 笛のメロディ（拍, 長さ（拍）, 音）
+    mel = [
+        [(0, 2, A), (2, 1, C + 12)],
+        [(0, 2, D + 12), (2, 1, C + 12)],
+        [(0, 2, D + 12), (2, 1, Bb)],
+        [(0, 3, C + 12)],
+        [(0, 1, A), (1, 1, Bb), (2, 1, C + 12)],
+        [(0, 2, E + 12), (2, 1, C + 12)],
+        [(0, 1, D + 12), (1, 1, C + 12), (2, 1, Bb)],
+        [(0, 3, G)],
+        [(0, 2, F + 12), (2, 1, E + 12)],
+        [(0, 2, D + 12), (2, 1, A)],
+        [(0, 1, Bb), (1, 1, D + 12), (2, 1, F + 12)],
+        [(0, 2, E + 12), (2, 1, C + 12)],
+        [(0, 2, D + 12), (2, 1, F + 12)],
+        [(0, 1, D + 12), (1, 1, C + 12), (2, 1, Bb)],
+        [(0, 2, G), (2, 1, E + 12)],
+        [(0, 3, F + 12)],
+    ]
+    for b, name in enumerate(prog):
+        root, tri = CHORDS[name]
+        t0 = b * 3 * beat
+        mix_into(buf, pluck_bass(note_hz(root), 0.9, 0.45), t0)
+        arp = [tri[0] + 12, tri[1] + 12, tri[2] + 12, tri[0] + 24, tri[2] + 12, tri[1] + 12]
+        for k, n in enumerate(arp):
+            mix_into(buf, harp(note_hz(n), 1.3, 0.3 if k else 0.38), t0 + k * beat * 0.5)
+        mix_into(buf, pad([note_hz(n) for n in tri], beat * 3 + 0.2, 0.07), t0)
+        for at, ln, n in mel[b]:
+            mix_into(buf, flute(note_hz(n), ln * beat * 0.95, 0.42, seed=b * 5 + at), t0 + at * beat)
+        if b in (2, 6, 11, 14):
+            mix_into(buf, bird(0.1), t0 + beat * 1.5)
+    return soft_clip(normalize(buf, 0.78)) * 0.58
 
 
 # ---------------------------------------------------------------------------
@@ -429,7 +593,7 @@ SE = {
     "se_boing": se_boing, "se_hop": se_hop, "se_merge": se_merge, "se_greet": se_greet, "se_rec_start": se_rec_start,
     "se_rec_stop": se_rec_stop, "se_munch": se_munch, "se_lock": se_lock, "se_snore": se_snore,
 }
-BGM = {"bgm_ranch": ranch_bgm, "bgm_write": write_bgm, "bgm_dance": dance_bgm}
+BGM = {"bgm_ranch": ranch_bgm, "bgm_write": write_bgm, "bgm_dance": dance_bgm, "bgm_beach": beach_bgm, "bgm_forest": forest_bgm}
 
 
 def main(argv=None):

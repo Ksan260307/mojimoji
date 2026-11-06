@@ -1,7 +1,7 @@
 ﻿# もじもじ牧場: すべてのテストを実行する
 #   powershell -ExecutionPolicy Bypass -File tools/run_tests.ps1 [-Only EditMode|PlayMode|Tools|Blender]
 #  - Tools   : Python ツールの単体テスト（文字カタログ・お手本の形・音・アイコン・ビルドの検査）
-#  - Blender : Blender のアセット生成スクリプトのテスト（牧場のキット・もじっこ の部品・座標の向き）
+#  - Blender : Blender のアセット生成スクリプトのテスト（牧場・うみべ・もり のキット・もじっこ の部品・座標の向き）
 #  - EditMode: Unity の単体テスト（カタログ・お手本・線・消しゴム・アンドゥ・近似率・立体・せいかく・がったい・保存）
 #  - PlayMode: Unity の総合テスト（牧場・書く・うまれる・歩く・あいさつ・ことば・がったい・ダンス・おやつ・保存・画面）
 param(
@@ -25,7 +25,7 @@ if (Want "Tools") {
 
 if (Want "Blender") {
     Write-Host "== Blender kit"
-    foreach ($t in @("test_ranch_kit.py", "test_moji_parts.py")) {
+    foreach ($t in @("test_ranch_kit.py", "test_field_kits.py", "test_moji_parts.py")) {
         & $Blender -b --factory-startup --python-exit-code 1 --python (Join-Path $root "blender/tests/$t")
         if ($LASTEXITCODE -ne 0) { $failed += "Blender($t)" }
     }

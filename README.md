@@ -55,7 +55,19 @@ PC・iPad・スマホのブラウザで、たて・よこ どちらの むきで
 よこ長の画面では左がわ、たて長の画面（スマホ・iPad のたて）では下に出ます。
 「ついていく」（カメラが ついていく）・「よぶ」・「がったい」・「わかれる」・「ながおしで おわかれ」ができます。
 
-ほかのボタン：**おどる**（みんなでダンス）・**あつまれ**（カメラの前に あつまる）・**おやつ**（じめんを タッチして りんごを おく）・**ずかん**（書いた もじの一覧）・**フィールド**（えらべる場所。いまは「ぼくじょう」。うみべ・もり・うちゅう は じゅんびちゅう）。
+**ずかん** の 1 まい 1 まいは、書いた線から作った **もじっこ の 3D の すがた** を写した絵です（プロフィールの 大きな もじ も おなじ）。
+
+ほかのボタン：**おどる**（みんなでダンス）・**あつまれ**（カメラの前に あつまる）・**おやつ**（じめんを タッチして りんごを おく）・**ずかん**（書いた もじの一覧）・**フィールド**（えらべる場所：**ぼくじょう**・**うみべ**・**もり**。うちゅう は じゅんびちゅう）。
+
+### フィールド
+
+| フィールド | ようす |
+| --- | --- |
+| ぼくじょう | 納屋・サイロ・風車・池・さく。マリンバの のんびりした おんがく |
+| うみべ | 白い すなはま と 海（北）、ヤシの木・パラソル・すなのおしろ・海の家・ボート・とうだい・かい・ヒトデ。ウクレレ と スチールパン、波の音 |
+| もり | こけと 落ち葉の 広場、小川と 木の橋、かしの木・しらかば・まつ・赤いキノコ・切りかぶ・丸太小屋。3 拍子の ハープ と 笛、小鳥 |
+
+フィールドごとに 空の色・きり・お日さまの光・BGM が かわります。もじっこ は みんなで おひっこし します。
 
 ## もじっこ のくらし
 
@@ -91,7 +103,7 @@ PC・iPad・スマホのブラウザで、たて・よこ どちらの むきで
 | もじの はんてい | 立体になる めやす：やさしい 20%・**ふつう 30%**・きびしい 45% |
 | おてほんの こさ | うすい・ふつう・こい |
 | てんすう（%）を みせる | 書いたあとの % 表示 |
-| おと | おんがく・こうかおん・おてほんの よみあげ |
+| おと | おんがく・こうかおん・おてほんの よみあげ・**こえの おおきさ**（ろくおんした こえを きく大きさ：ちいさめ／ふつう／おおきい／とても おおきい） |
 | まきば | もじが じぶんで がったいする／牧場に出る数（20・40・60。のこりは こやで おやすみ。ずかんから よべる） |
 | データ | ながおし + かくにん で ぜんぶ けす |
 
@@ -102,7 +114,7 @@ PC・iPad・スマホのブラウザで、たて・よこ どちらの むきで
 ## 開発
 
 - **エンジン**: Unity 6 (6000.5.4f1) / URP / UI Toolkit / Input System
-- **モデル**: Blender 5.2 の Python スクリプトですべてプロシージャル生成（`blender/scripts/`：牧場のキット・おうかん・きもちの しるし）。書いた文字の体だけは、子どもの線から Unity で作る
+- **モデル**: Blender 5.2 の Python スクリプトですべてプロシージャル生成（`blender/scripts/`：牧場・うみべ・もり のキット・おうかん・きもちの しるし）。書いた文字の体だけは、子どもの線から Unity で作る
 - **お手本・近似率**: Noto Sans JP の輪郭（`tools/make_glyphs.py`）を Unity でぬりつぶして細線化し、書いた線とくらべる
 - **音**: BGM・効果音も Python (numpy) で合成（`tools/make_audio.py`）
 - **公開**: GitHub Actions → GitHub Pages（WebGL）。しゃくとりの森と同じ方式
@@ -110,13 +122,13 @@ PC・iPad・スマホのブラウザで、たて・よこ どちらの むきで
 ### フォルダ構成
 
 ```
-blender/scripts/       Blender でモデルを生成するスクリプト（牧場のキット・もじっこ の部品）。*.blend も出力
+blender/scripts/       Blender でモデルを生成するスクリプト（牧場・うみべ・もり のキット・もじっこ の部品）。*.blend も出力
 blender/tests/         Blender のテスト
 tools/                 文字カタログ・お手本の形・フォント・アイコン・音の生成、ビルドとテストのスクリプト
 tools/tests/           Python のテスト
 unity/                 Unity プロジェクト
   Assets/Art/Models    Blender から出力した FBX
-  Assets/Resources     文字カタログ（Moji/catalog.txt）・お手本の形（Moji/glyphs.bytes）・フィールドの配置（Fields/ranch.json）・UI のスタイル
+  Assets/Resources     文字カタログ（Moji/catalog.txt）・お手本の形（Moji/glyphs.bytes）・フィールドの配置（Fields/ranch.json・beach.json・forest.json）・UI のスタイル
   Assets/Scripts       Core（はじまり・タイトル・保存・音・ブラウザ）/ Moji（文字・線・近似率・せいかく・がったい）/ Creature（もじっこ・わざ）/ Field（牧場・カメラ）/ UI / Voice
   Assets/Shaders       トゥーン・水・空
   Assets/Plugins/WebGL ブラウザの機能（マイク・読み上げ・保存の同期）
@@ -133,6 +145,8 @@ python tools/make_glyphs.py      # お手本の形（catalog.txt の文字をふ
 python tools/make_fonts.py       # UI のフォント（アプリの文字をふやしたら）
 $blender = "C:\Program Files\Blender Foundation\Blender 5.2\blender.exe"
 & $blender -b --factory-startup --python blender/scripts/build_ranch_kit.py
+& $blender -b --factory-startup --python blender/scripts/build_beach_kit.py
+& $blender -b --factory-startup --python blender/scripts/build_forest_kit.py
 & $blender -b --factory-startup --python blender/scripts/build_moji_parts.py
 python tools/make_icons.py
 python tools/make_audio.py       # python tools/make_audio.py se（bgm）で、効果音（BGM）だけ
@@ -178,9 +192,11 @@ powershell -ExecutionPolicy Bypass -File tools/run_tests.ps1 -Only PlayMode
 
 ### フィールドをふやす
 
-1. `unity/Assets/Resources/Fields/{id}.json` に配置を書く（`ranch.json` と同じ形：物・よける丸・行き先・道・カメラ）
-2. `blender/scripts/build_{id}_kit.py` で、そのフィールドの物と地面を作る（`moji_common.py` の部品を使う）
-3. `FieldLayout.cs` の `FieldRegistry.All` で、その id を `Ready = true` にする
+1. `unity/Assets/Resources/Fields/{id}.json` に配置を書く（`ranch.json` と同じ形：物・よける丸・行き先・道・カメラ・BGM `bgm`・空と光 `env`。
+   さくが いらなければ `"fenceKit": ""`。海は `shore`、小川は `stream` で、木や草は 水の中に 生えない）
+2. `blender/scripts/build_{id}_kit.py` で、そのフィールドの物と地面を作る（`moji_common.py` の `polar_ground`・`backdrop_ring` などを使う。地面は `{Id}_Ground` という名前にすると 当たり判定が つく）
+3. 風でゆれる物・水は `MojiAssets.cs` の `WindKits`・`WaterKits` に 名前を足す。BGM は `tools/make_audio.py` の `BGM` に足す
+4. `FieldLayout.cs` の `FieldRegistry.All` で、その id を `Ready = true` にする
 
 もじっこ の行き先（えさば `eat`・池 `drink`・ひるね `nap`・花 `flowers`・あそび `play`・ダンス `dance`）は配置ファイルの `pois` で決まるので、行動のコードは そのまま使えます。
 

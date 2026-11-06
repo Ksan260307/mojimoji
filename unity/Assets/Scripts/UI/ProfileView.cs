@@ -129,7 +129,13 @@ namespace Mojimoji
             tile.style.flexShrink = 0;
             var drawing = r.ToDrawing();
             Color ink = drawing.Strokes.Count > 0 ? (Color)drawing.Strokes[0].ColorAtPoint(0) : Ui.Ink;
-            tile.Add(Ui.Text(r.ch, 104, ink, "tile-char"));
+            var fallback = Ui.Text(r.ch, 104, ink, "tile-char");
+            tile.Add(fallback);
+            var thumb = new VisualElement { name = "profile-thumb", pickingMode = PickingMode.Ignore };
+            Ui.Fill(thumb);
+            thumb.style.backgroundSize = new BackgroundSize(BackgroundSizeType.Contain);
+            tile.Add(thumb);
+            App.Thumbs?.Fill(thumb, r, fallback);
             if (r.IsCombined)
             {
                 var crown = new Icon(IconKind.Star, new Color32(255, 196, 0, 255));
@@ -145,24 +151,29 @@ namespace Mojimoji
             names.style.alignItems = Align.FlexStart;
             names.style.flexGrow = 1;
             names.style.flexShrink = 1;
+            names.style.minWidth = 0;
+            names.style.overflow = Overflow.Hidden;
             names.style.marginLeft = 16;
-            var reading = Ui.Text("「" + r.reading + "」", 48, Ui.Ink);
+            var reading = Ui.Text("「" + r.reading + "」", 46, Ui.Ink);
             reading.style.whiteSpace = WhiteSpace.Normal;
             names.Add(reading);
-            names.Add(Ui.Text(Personality.TemperLabel(traits.Temper), 30, new Color32(255, 128, 168, 255)));
-            head.Add(names);
+            var temper = Ui.Text(Personality.TemperLabel(traits.Temper), 28, new Color32(255, 128, 168, 255));
+            temper.style.whiteSpace = WhiteSpace.Normal;
+            names.Add(temper);
             if (r.hasVoice)
             {
-                // こどもが いれた よみの こえ（もじっこ は しゃべらない。きくのは このボタンだけ）
-                var voice = Ui.Round(IconKind.Mic, Ui.Red, () =>
+                // こどもが いれた よみの こえ（もじっこ は しゃべらない。きくのは このボタンだけ）。
+                // せまいカード（iPad の よこ）でも はみ出さないよう、よみの下に
+                var voice = Ui.Button("こえ", IconKind.Speaker, Ui.Red, () =>
                 {
-                    var clip = App.Store.LoadVoice(r.id);
+                    var clip = App.Store.LoadVoice(r.id, App.Settings.VoiceGain);
                     if (clip != null) App.Audio.PlayVoice(clip, 1f, true);
-                }, 92);
+                }, 72, 38, Color.white);
                 voice.name = "profile-voice";
-                voice.style.flexShrink = 0;
-                head.Add(voice);
+                voice.style.marginTop = 6;
+                names.Add(voice);
             }
+            head.Add(names);
             var close = Ui.Round(IconKind.Close, Ui.Gray, () =>
             {
                 if (modal) _ui.CloseModal();

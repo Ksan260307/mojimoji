@@ -1,5 +1,5 @@
 """
-うみべ・もり のキットのテスト（Blender の中で動かす）
+うみべ・もり・ゆきやま・うちゅう のキットのテスト（Blender の中で動かす）
   blender -b --factory-startup --python-exit-code 1 --python blender/tests/test_field_kits.py
 一時フォルダに書き出して、そろっているか・地面にのっているか・地面と水の形・正面の向きを確かめる。
 """
@@ -17,6 +17,8 @@ from mathutils import Vector  # noqa: E402
 
 import build_beach_kit as beach  # noqa: E402
 import build_forest_kit as forest  # noqa: E402
+import build_snow_kit as snow  # noqa: E402
+import build_space_kit as space  # noqa: E402
 import moji_common as mc  # noqa: E402
 
 FAILS = []
@@ -141,8 +143,103 @@ def test_forest():
     check(max(alphas) > 0.5 and min(alphas) < 0.05, "もり: 木の葉だけ ゆれる重み")
 
 
+def alphas(ob):
+    col = ob.data.color_attributes["Col"]
+    return [col.data[i].color[3] for i in range(len(col.data))]
+
+
+def flat_and_hills(name, ground, layout, tol=0.02):
+    inside, outside = [], []
+    for v in ground.data.vertices:
+        x, z = unity_xz(v.co)
+        r = math.hypot(x, z)
+        if r < layout["playRadius"]:
+            inside.append(v.co.z)
+        if r > layout["flatRadius"] + 20:
+            outside.append(v.co.z)
+    check(inside and max(abs(h) for h in inside) < tol, f"{name}: 遊ぶ所は平ら")
+    check(outside and max(outside) > 3.0, f"{name}: 外は丘")
+    up = sum(1 for p in ground.data.polygons if p.normal.z > 0)
+    check(up > len(ground.data.polygons) * 0.95, f"{name}: 地面の面が上を向いていない")
+    return outside
+
+
+def test_snow():
+    layout = snow.load_layout()
+    out = tempfile.mkdtemp()
+    obs = mc.run(snow.makers(layout), "snow_kit_test.blend", out, os.path.join(out, "snow_kit_test.blend"))
+    by = {o.name: o for o in obs}
+    for n in ("Snow_Ground", "Snow_Backdrop", "Tree_Snowy", "Bush_Camellia", "Grass_Snow", "Snow_Mound", "Snow_Rock", "Snowman", "Igloo",
+              "Sled", "Snowball_Pile", "Ice_Pond", "Mikan_Box", "Snow_Lamp", "Spring_Rim", "Spring_Water", "Snow_Stage"):
+        check(n in by, f"ゆきやま: {n} がない")
+        check(os.path.exists(os.path.join(out, n + ".fbx")), f"ゆきやま: {n}.fbx がない")
+    # かまくらの 入り口の トンネルは 半分 地面の下
+    common_checks(obs, {"Snow_Ground", "Snow_Backdrop", "Igloo"}, {"Snow_Mound", "Snow_Rock", "Spring_Rim"})
+    for n in layout_kits(layout):
+        check(n in by or os.path.exists(os.path.join(MODELS, n + ".fbx")), f"ゆきやま: 配置の {n} の形がない")
+    flat_and_hills("ゆきやま", by["Snow_Ground"], layout)
+    # 正面（Unity の +z = 書き出した Blender の -Y）：かまくらの 入り口・ゆきだるまの 鼻
+    lo, hi = bounds(by["Igloo"])
+    check(-lo.y > hi.y + 0.2, "ゆきやま: かまくらの 入り口が Unity の +z を向いていない")
+    me = by["Snowman"].data
+    col = me.color_attributes["Col"]
+    nose = []
+    for li, loop in enumerate(me.loops):
+        c = col.data[li].color
+        if c[0] > 0.8 and 0.15 < c[1] < 0.4 and c[2] < 0.1:
+            nose.append(unity_xz(me.vertices[loop.vertex_index].co)[1])
+    check(nose and min(nose) > 0.2, "ゆきやま: ゆきだるまの 鼻が 正面（Unity の +z）に ない")
+    # 街灯は ランプだけ 光る。つばきは 葉が ゆれる。お湯は 深さ
+    a = alphas(by["Snow_Lamp"])
+    check(max(a) > 0.9 and min(a) < 0.05, "ゆきやま: 街灯の ランプだけ 光る")
+    a = alphas(by["Bush_Camellia"])
+    check(max(a) > 0.3, "ゆきやま: つばきの 葉が ゆれる重み")
+    a = alphas(by["Spring_Water"])
+    check(max(a) > 0.9 and min(a) < 0.2, "ゆきやま: お湯の 深さ")
+    lo, hi = bounds(by["Spring_Water"])
+    check(abs((hi.x - lo.x) / 2 - (layout["pond"]["r"] + 0.15)) < 0.3, "ゆきやま: お湯の 大きさが 配置と ちがう")
+
+
+def test_space():
+    layout = space.load_layout()
+    out = tempfile.mkdtemp()
+    obs = mc.run(space.makers(layout), "space_kit_test.blend", out, os.path.join(out, "space_kit_test.blend"))
+    by = {o.name: o for o in obs}
+    glow_kits = ("Rocket", "Saucer", "Space_Dish", "Space_Lamp", "Space_Pad", "Tree_Star", "Space_Crystal", "Space_Flowers", "Space_Sprout",
+                 "Star_Rim", "Space_Stage")
+    for n in ("Space_Ground", "Space_Backdrop", "Space_Planets", "Space_Rock", "Space_Pebbles", "Star_Water") + glow_kits:
+        check(n in by, f"うちゅう: {n} がない")
+        check(os.path.exists(os.path.join(out, n + ".fbx")), f"うちゅう: {n}.fbx がない")
+    common_checks([o for o in obs if o.name != "Space_Planets"], {"Space_Ground", "Space_Backdrop"},
+                  {"Space_Rock", "Space_Crystal", "Star_Rim", "Space_Pebbles"})
+    for n in layout_kits(layout):
+        check(n in by or os.path.exists(os.path.join(MODELS, n + ".fbx")), f"うちゅう: 配置の {n} の形がない")
+    outside = flat_and_hills("うちゅう", by["Space_Ground"], layout)
+    check(outside and min(outside) < -0.5, "うちゅう: 外に クレーターの くぼみ")
+    # 惑星は 空の 高い所
+    lo, hi = bounds(by["Space_Planets"])
+    check(lo.z > 20.0, f"うちゅう: 惑星が ひくい ({lo.z:.1f})")
+    # 光る物は、光る所（アルファ 1 近く）と 光らない所（アルファ 0）が ある
+    for n in glow_kits:
+        a = alphas(by[n])
+        check(max(a) > 0.8 and min(a) < 0.05, f"うちゅう: {n} の 光る重み ({min(a):.2f}〜{max(a):.2f})")
+    # ロケットの 窓（光る所）は 正面（Unity の +z）
+    me = by["Rocket"].data
+    col = me.color_attributes["Col"]
+    zs = []
+    for poly in me.polygons:
+        for li in poly.loop_indices:
+            if col.data[li].color[3] > 0.9:
+                v = me.vertices[me.loops[li].vertex_index].co
+                if v.z > 1.5:
+                    zs.append(unity_xz(v)[1])
+    check(zs and sum(zs) / len(zs) > 0.5, "うちゅう: ロケットの 窓が 正面に ない")
+    a = alphas(by["Star_Water"])
+    check(max(a) > 0.9 and min(a) < 0.2, "うちゅう: 星の いずみの 深さ")
+
+
 def test_layout_files():
-    for name in ("beach", "forest"):
+    for name in ("beach", "forest", "snow", "space"):
         path = os.path.join(mc.repo_root(), "unity", "Assets", "Resources", "Fields", name + ".json")
         with open(path, encoding="utf-8") as f:
             lay = json.load(f)
@@ -155,6 +252,8 @@ try:
     test_layout_files()
     test_beach()
     test_forest()
+    test_snow()
+    test_space()
 except Exception:
     traceback.print_exc()
     FAILS.append("例外")

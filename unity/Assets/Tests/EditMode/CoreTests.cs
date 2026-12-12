@@ -522,6 +522,33 @@ namespace Mojimoji.Tests
         }
 
         [Test]
+        public void DemoCountComesFromTheUrl()
+        {
+            Assert.AreEqual(MojiApp.DemoDefault, MojiApp.DemoCount("https://example.com/?demo"));
+            Assert.AreEqual(150, MojiApp.DemoCount("https://example.com/?x=1&demo=150"));
+            Assert.AreEqual(MojiApp.DemoMax, MojiApp.DemoCount("https://example.com/?demo=99999"));
+            Assert.AreEqual(MojiApp.DemoDefault, MojiApp.DemoCount("https://example.com/?demo=abc"));
+            Assert.AreEqual("mojimoji_demo", MojiApp.DemoFolder(MojiApp.DemoDefault), "いままでの デモの 保存先は そのまま");
+            Assert.AreNotEqual(MojiApp.DemoFolder(20), MojiApp.DemoFolder(150));
+        }
+
+        [Test]
+        public void FieldCountSnapsToTheChoices()
+        {
+            Assert.AreEqual(50, AppSettings.SnapFieldCount(7));
+            Assert.AreEqual(150, AppSettings.SnapFieldCount(120));
+            Assert.AreEqual(200, AppSettings.SnapFieldCount(999));
+            foreach (var (old, now) in new[] { (20, 50), (40, 100), (60, 150), (80, 100), (150, 150) })
+            {
+                var s = new AppSettings { maxOnField = old };
+                s.EnsureDefaults();
+                Assert.AreEqual(now, s.maxOnField, $"まえの {old} は {now} に");
+            }
+            Assert.AreEqual(100, new AppSettings().maxOnField, "はじめは 100 ぴき");
+            CollectionAssert.Contains(AppSettings.FieldCounts, 200);
+        }
+
+        [Test]
         public void DemoUrlIsDetected()
         {
             Assert.IsTrue(MojiApp.IsDemoUrl("https://example.com/mojimoji/?demo"));

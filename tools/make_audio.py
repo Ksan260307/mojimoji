@@ -27,6 +27,8 @@ RANCH_BPM = 108
 WRITE_BPM = 84
 BEACH_BPM = 96
 FOREST_BPM = 92
+SNOW_BPM = 88
+SPACE_BPM = 76
 
 
 # ---------------------------------------------------------------------------
@@ -199,6 +201,40 @@ def ocean(dur, swell_sec, seed=0, vel=1.0):
     t = np.arange(n) / SR
     env = (0.5 - 0.5 * np.cos(2 * math.pi * t / swell_sec)) ** 1.5
     return x / (np.max(np.abs(x)) + 1e-9) * env * vel
+
+
+def jingle(vel=1.0, seed=0):
+    """そりの すず（シャン）"""
+    rng = np.random.default_rng(seed)
+    t = t_axis(0.35)
+    x = np.zeros_like(t)
+    for k in range(5):
+        f = 2400 * (1.0 + 0.37 * k) * (1.0 + rng.uniform(-0.02, 0.02))
+        x += np.sin(2 * math.pi * f * t + rng.uniform(0, 6)) * env_ad(len(t), 0.001, 0.05 + 0.02 * k) / (1 + k * 0.4)
+    x += noise_burst(0.35, 0.04, 0.5, seed=seed + 1, hp=0.9)[: len(t)]
+    return fade_tail(x * vel * 0.4)
+
+
+def bell(freq, dur=2.2, vel=1.0):
+    """やわらかい ベル（うちゅう の きらきら。ゆっくり 消える）"""
+    t = t_axis(dur)
+    x = np.sin(2 * math.pi * freq * t) * env_ad(len(t), 0.004, 0.9)
+    x += 0.3 * np.sin(2 * math.pi * freq * 2.76 * t) * env_ad(len(t), 0.002, 0.3)
+    x += 0.12 * np.sin(2 * math.pi * freq * 5.4 * t) * env_ad(len(t), 0.001, 0.08)
+    return fade_tail(x * vel)
+
+
+def warm_pad(freqs, dur, vel=1.0, rate=0.25):
+    """ゆっくり ゆれる パッド（うちゅう）"""
+    t = t_axis(dur)
+    x = np.zeros_like(t)
+    for i, f in enumerate(freqs):
+        for det in (-0.006, 0.0, 0.006):
+            ph = 2 * math.pi * f * (1 + det) * t
+            x += np.sin(ph + 0.4 * np.sin(2 * math.pi * rate * t + i))
+    x /= max(1, len(freqs) * 3)
+    a = np.clip(t / 0.6, 0, 1) * np.clip((dur - t) / 0.6, 0, 1)
+    return x * a * vel
 
 
 def mix_into(buf, x, at_sec, gain=1.0):
@@ -438,6 +474,95 @@ def forest_bgm():
     return soft_clip(normalize(buf, 0.78)) * 0.58
 
 
+def snow_bgm():
+    """ゆきやま：オルゴールの メロディ と そりの すず、はじく ベース"""
+    bpm = SNOW_BPM
+    beat = 60.0 / bpm
+    prog = ["C", "Am", "F", "G", "C", "Em", "F", "G", "Am", "Em", "F", "C", "Dm", "G", "C", "C"]
+    buf = np.zeros(int(round(SR * beat * 4 * len(prog))))
+    # オルゴールの メロディ（拍, 音）
+    mel = [
+        [(0, E + 12), (1, G + 12), (2, C + 24), (3, G + 12)],
+        [(0, A + 12), (2, E + 12)],
+        [(0, F + 12), (1, A + 12), (2, C + 24), (3, A + 12)],
+        [(0, G + 12), (1.5, B + 12), (3, D + 24)],
+        [(0, C + 24), (1, E + 24), (2, D + 24), (3, C + 24)],
+        [(0, B + 12), (2, G + 12)],
+        [(0, A + 12), (1, C + 24), (2, F + 24), (3, E + 24)],
+        [(0, D + 24), (2, B + 12)],
+        [(0, C + 24), (1, A + 12), (2, E + 12), (3, A + 12)],
+        [(0, B + 12), (1, G + 12), (2, E + 12)],
+        [(0, A + 12), (1, C + 24), (2, F + 24)],
+        [(0, E + 24), (2, C + 24)],
+        [(0, D + 24), (1, F + 24), (2, A + 24), (3, F + 24)],
+        [(0, D + 24), (1.5, B + 12), (3, G + 12)],
+        [(0, C + 24), (2, G + 12)],
+        [(0, C + 24)],
+    ]
+    for b, name in enumerate(prog):
+        root, tri = CHORDS[name]
+        t0 = b * 4 * beat
+        mix_into(buf, pluck_bass(note_hz(root), 0.7, 0.5), t0)
+        mix_into(buf, pluck_bass(note_hz(root + 7), 0.5, 0.32), t0 + 2 * beat)
+        mix_into(buf, pad([note_hz(n) for n in tri], beat * 4 + 0.2, 0.08), t0)
+        for k in range(4):
+            mix_into(buf, music_box(note_hz(tri[k % 3] + 12), 0.9, 0.16), t0 + (k + 0.5) * beat)
+        for at, n in mel[b]:
+            mix_into(buf, music_box(note_hz(n), 1.6, 0.5), t0 + at * beat)
+        for k in (1, 3):
+            mix_into(buf, jingle(0.55 if k == 1 else 0.4, seed=b * 4 + k), t0 + k * beat)
+        if b % 4 == 3:
+            mix_into(buf, jingle(0.3, seed=99 + b), t0 + 3.5 * beat)
+    return soft_clip(normalize(buf, 0.78)) * 0.87
+
+
+def space_bgm():
+    """うちゅう：ゆっくり ゆれる パッド と、きらきらの ベル、ひくい ベース"""
+    bpm = SPACE_BPM
+    beat = 60.0 / bpm
+    Bb_ = 70
+    prog = ["F", "Am", "Bb", "C", "F", "Am", "Bb", "Bb", "Dm", "C", "Bb", "F", "Dm", "C", "Bb", "C"]
+    buf = np.zeros(int(round(SR * beat * 4 * len(prog))))
+    rng = np.random.default_rng(5)
+    penta = [F + 12, G + 12, A + 12, C + 24, D + 24, F + 24, G + 24]
+    mel = [
+        [(0, 2, A + 12), (2, 2, C + 24)],
+        [(0, 3, E + 12), (3, 1, G + 12)],
+        [(0, 2, F + 12), (2, 2, D + 24)],
+        [(0, 4, C + 24)],
+        [(0, 2, A + 12), (2, 1, C + 24), (3, 1, F + 24)],
+        [(0, 3, E + 24), (3, 1, C + 24)],
+        [(0, 2, D + 24), (2, 2, F + 24)],
+        [(0, 4, D + 24)],
+        [(0, 2, F + 24), (2, 2, D + 24)],
+        [(0, 2, E + 24), (2, 2, C + 24)],
+        [(0, 2, D + 24), (2, 2, Bb_ + 12)],
+        [(0, 4, A + 12)],
+        [(0, 2, F + 12), (2, 2, A + 12)],
+        [(0, 2, G + 12), (2, 2, C + 24)],
+        [(0, 2, D + 24), (2, 2, F + 24)],
+        [(0, 4, E + 24)],
+    ]
+    for b, name in enumerate(prog):
+        root, tri = CHORDS[name]
+        t0 = b * 4 * beat
+        mix_into(buf, pluck_bass(note_hz(root - 12), 1.6, 0.55), t0)
+        mix_into(buf, pluck_bass(note_hz(root - 12), 0.9, 0.3), t0 + 2.5 * beat)
+        mix_into(buf, warm_pad([note_hz(n) for n in tri] + [note_hz(tri[0] + 12)], beat * 4 + 0.6, 0.16), t0)
+        # ゆっくりの アルペジオ
+        arp = [tri[0] + 12, tri[2] + 12, tri[1] + 24, tri[2] + 12]
+        for k, n in enumerate(arp):
+            mix_into(buf, bell(note_hz(n), 1.8, 0.16), t0 + k * beat)
+        for at, ln, n in mel[b]:
+            mix_into(buf, bell(note_hz(n), max(2.0, ln * beat), 0.42), t0 + at * beat)
+        # ときどき 高い きらきら
+        for k in range(2):
+            if rng.random() < 0.6:
+                n = penta[int(rng.integers(len(penta)))] + 12
+                mix_into(buf, bell(note_hz(n), 1.2, 0.12), t0 + (rng.integers(8) * 0.5) * beat)
+    return soft_clip(normalize(buf, 0.78)) * 0.95
+
+
 # ---------------------------------------------------------------------------
 # 効果音
 # ---------------------------------------------------------------------------
@@ -593,7 +718,8 @@ SE = {
     "se_boing": se_boing, "se_hop": se_hop, "se_merge": se_merge, "se_greet": se_greet, "se_rec_start": se_rec_start,
     "se_rec_stop": se_rec_stop, "se_munch": se_munch, "se_lock": se_lock, "se_snore": se_snore,
 }
-BGM = {"bgm_ranch": ranch_bgm, "bgm_write": write_bgm, "bgm_dance": dance_bgm, "bgm_beach": beach_bgm, "bgm_forest": forest_bgm}
+BGM = {"bgm_ranch": ranch_bgm, "bgm_write": write_bgm, "bgm_dance": dance_bgm, "bgm_beach": beach_bgm, "bgm_forest": forest_bgm,
+       "bgm_snow": snow_bgm, "bgm_space": space_bgm}
 
 
 def main(argv=None):

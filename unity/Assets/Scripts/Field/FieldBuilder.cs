@@ -28,6 +28,8 @@ namespace Mojimoji
             Physics.SyncTransforms();
             foreach (var s in layout.scatter) Scatter(field, assets, s, root.transform);
             BuildClouds(field, assets, root.transform);
+            if (layout.env != null && !string.IsNullOrEmpty(layout.env.particles) && layout.env.particleRate > 0)
+                FieldParticles.Create(root.transform, assets, layout.env.particles, layout.env.particleRate);
             return field;
         }
 
@@ -45,7 +47,7 @@ namespace Mojimoji
             foreach (var r in go.GetComponentsInChildren<MeshRenderer>())
             {
                 r.sharedMaterial = mat;
-                r.shadowCastingMode = MojiAssets.IsScenery(kit) || mat == assets.water || kit.StartsWith("Cloud")
+                r.shadowCastingMode = MojiAssets.IsScenery(kit) || assets.IsWater(mat) || kit.StartsWith("Cloud")
                     ? UnityEngine.Rendering.ShadowCastingMode.Off
                     : UnityEngine.Rendering.ShadowCastingMode.On;
                 r.receiveShadows = !kit.StartsWith("Cloud") && !MojiAssets.IsFarScenery(kit);

@@ -25,6 +25,8 @@ Shader "Mojimoji/Toon"
         [Header(Wind)]
         [Toggle(_WIND)] _Wind ("Wind", Float) = 0
         _WindStrength ("Wind Strength", Float) = 0.3
+        [Header(Glow)]
+        [Toggle(_GLOW)] _Glow ("Glow (vertex alpha)", Float) = 0
         [Enum(UnityEngine.Rendering.CullMode)] _Cull ("Cull", Float) = 2
     }
 
@@ -44,6 +46,7 @@ Shader "Mojimoji/Toon"
             #pragma vertex vert
             #pragma fragment frag
             #pragma shader_feature_local _WIND
+            #pragma shader_feature_local_fragment _GLOW
             #pragma multi_compile _ _MAIN_LIGHT_SHADOWS _MAIN_LIGHT_SHADOWS_CASCADE _MAIN_LIGHT_SHADOWS_SCREEN
             #pragma multi_compile_fragment _ _SHADOWS_SOFT
             #pragma multi_compile_fragment _ _SHADOWS_SOFT_LOW _SHADOWS_SOFT_MEDIUM _SHADOWS_SOFT_HIGH
@@ -93,6 +96,10 @@ Shader "Mojimoji/Toon"
                 float3 V = normalize(_WorldSpaceCameraPos.xyz - i.positionWS);
                 half3 col = MojiToonLighting(albedo, i.positionWS, N, V);
                 col += _EmissionColor.rgb * (albedo * 0.5h + 0.5h);
+#if defined(_GLOW)
+                // 光る ところは、かげを うけず 明るい色のまま
+                col = lerp(col, albedo * 1.2h + 0.08h, saturate(i.color.a));
+#endif
                 col = MixFog(col, i.fogFactor);
                 return half4(col, 1.0h);
             }

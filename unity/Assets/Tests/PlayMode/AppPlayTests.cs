@@ -95,7 +95,7 @@ namespace Mojimoji.Tests
         }
 
         [UnityTest]
-        public IEnumerator BeachAndForestHaveTheirOwnSkyMusicAndWater()
+        public IEnumerator EveryFieldHasItsOwnSkyMusicAndWater()
         {
             MakeRecord("ね");
             MakeRecord("こ");
@@ -103,7 +103,7 @@ namespace Mojimoji.Tests
             yield return null;
             Color ranchSky = RenderSettings.skybox.GetColor("_Top");
             Assert.AreEqual("bgm_ranch", _app.Audio.CurrentBgm);
-            foreach (var id in new[] { "beach", "forest" })
+            foreach (var id in new[] { "beach", "forest", "snow", "space" })
             {
                 _app.ChangeField(id);
                 yield return null;
@@ -285,6 +285,69 @@ namespace Mojimoji.Tests
         }
 
         [UnityTest]
+        public IEnumerator SnowAndSpaceHaveTheirOwnWeather()
+        {
+            _app.ChangeField("snow");
+            yield return null;
+            var snow = _app.Field.GetComponentInChildren<FieldParticles>();
+            Assert.IsNotNull(snow, "ゆきやま は 雪が ふる");
+            Assert.AreEqual("snow", snow.Kind);
+            Assert.AreEqual(0f, RenderSettings.skybox.GetFloat("_Stars"), 1e-4f, "昼の 空に 星は ない");
+            var spring = _app.Field.transform.Find("Spring_Water").GetComponentInChildren<MeshRenderer>().sharedMaterial;
+            Assert.AreNotSame(_app.Assets.water, spring, "温泉の お湯は 池と ちがう 色");
+            Assert.IsTrue(_app.Assets.IsWater(spring));
+            Assert.AreSame(_app.Assets.glow, _app.Field.transform.Find("Snow_Lamp").GetComponentInChildren<MeshRenderer>().sharedMaterial, "街灯は 光る");
+            yield return Wait(1f);
+            Assert.Greater(snow.System.particleCount, 20, "雪が ふっている");
+
+            _app.ChangeField("space");
+            yield return null;
+            var motes = _app.Field.GetComponentInChildren<FieldParticles>();
+            Assert.IsNotNull(motes);
+            Assert.AreEqual("motes", motes.Kind, "うちゅう は 光の つぶ");
+            Assert.Greater(RenderSettings.skybox.GetFloat("_Stars"), 0.5f, "うちゅう は 星空");
+            Assert.AreEqual(0, _app.Field.Clouds.Count, "うちゅう に 雲は ない");
+            Assert.AreSame(_app.Assets.glow, _app.Field.transform.Find("Rocket").GetComponentInChildren<MeshRenderer>().sharedMaterial, "ロケットの 窓は 光る");
+            Assert.IsTrue(_app.Assets.glow.IsKeywordEnabled("_GLOW"));
+            Assert.IsFalse(_app.Assets.toon.IsKeywordEnabled("_GLOW"), "ふつうの 物は 光らない");
+            Assert.AreNotSame(spring, _app.Field.transform.Find("Star_Water").GetComponentInChildren<MeshRenderer>().sharedMaterial, "星の いずみは むらさき");
+
+            _app.ChangeField("ranch");
+            yield return null;
+            Assert.IsNull(_app.Field.GetComponentInChildren<FieldParticles>(), "牧場は なにも ふらない");
+            Assert.AreEqual(0f, RenderSettings.skybox.GetFloat("_Stars"), 1e-4f);
+            LogAssert.NoUnexpectedReceived();
+        }
+
+        [UnityTest]
+        public IEnumerator TwoHundredCreaturesFitOnTheFieldAndDance()
+        {
+            _app.SeedDemo(200);
+            Assert.AreEqual(200, _app.Records.Count);
+            Assert.AreEqual(200, _app.Settings.maxOnField, "見本を 200 入れたら、200 ぴき でる");
+            _app.Director.SyncWithRecords(_app.Records, _app.Settings.maxOnField);
+            yield return null;
+            Assert.AreEqual(200, _app.Director.Creatures.Count);
+            var f = _app.Field;
+            Time.timeScale = 3f;
+            yield return Wait(4f);
+            foreach (var c in _app.Director.Creatures)
+                Assert.IsTrue(f.IsInside(c.transform.position, -0.6f), $"{c.Record.ch} が 外に でた {c.transform.position}");
+            _app.Director.StartParty();
+            Assert.IsTrue(_app.Director.Party.Active);
+            yield return Wait(14f);
+            // 8・12・16… 人の 輪が 9 つ。いちばん 外の 輪 + よゆう
+            float outer = f.Layout.stage.r + 0.6f + 8 * 1.4f + 2f;
+            int near = _app.Director.Creatures.Count(c => Vector3.Distance(c.transform.position, f.StageCenter) < outer);
+            Assert.Greater(near, 185, "みんな ステージの まわりに あつまる");
+            Assert.Less(outer, f.PlayRadius, "ダンスの 輪が 遊ぶ所に おさまる");
+            Time.timeScale = 1f;
+            _app.Director.SyncWithRecords(_app.Records, 50);
+            yield return null;
+            Assert.AreEqual(50, _app.Director.Creatures.Count, "へらすと こやで おやすみ");
+        }
+
+        [UnityTest]
         public IEnumerator DanceGathersEveryoneAroundTheStage()
         {
             var list = new List<MojiCreature>();
@@ -367,8 +430,8 @@ namespace Mojimoji.Tests
             _app.UI.OpenFieldSelect();
             yield return null;
             _app.UI.CloseModal();
-            _app.ChangeField("space");
-            Assert.AreEqual("ranch", _app.Field.Id, "じゅんびちゅうの フィールドには いけない");
+            _app.ChangeField("nowhere");
+            Assert.AreEqual("ranch", _app.Field.Id, "ない フィールドには いけない");
             var c = _app.Director.Creatures[0];
             _app.Director.Select(c);
             yield return null;

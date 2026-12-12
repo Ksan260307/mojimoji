@@ -126,7 +126,8 @@ class AudioTests(unittest.TestCase):
         self.assertAlmostEqual(beats, make_audio.DANCE_BARS * 4, delta=0.01)
 
     def test_field_loops_are_whole_bars(self):
-        for fn, bpm, per_bar in ((make_audio.beach_bgm, make_audio.BEACH_BPM, 4), (make_audio.forest_bgm, make_audio.FOREST_BPM, 3)):
+        for fn, bpm, per_bar in ((make_audio.beach_bgm, make_audio.BEACH_BPM, 4), (make_audio.forest_bgm, make_audio.FOREST_BPM, 3),
+                                 (make_audio.snow_bgm, make_audio.SNOW_BPM, 4), (make_audio.space_bgm, make_audio.SPACE_BPM, 4)):
             x = fn()
             beats = len(x) / make_audio.SR * bpm / 60.0
             self.assertAlmostEqual(beats / per_bar, round(beats / per_bar), delta=0.01, msg=fn.__name__)
@@ -134,7 +135,7 @@ class AudioTests(unittest.TestCase):
             self.assertGreater(float(abs(x).max()), 0.3)
 
     def test_every_field_has_its_bgm(self):
-        for name in ("ranch", "beach", "forest"):
+        for name in FIELDS:
             with open(os.path.join(ROOT, "unity", "Assets", "Resources", "Fields", name + ".json"), encoding="utf-8") as f:
                 lay = json.load(f)
             self.assertIn(lay["bgm"], make_audio.BGM, name)
@@ -167,7 +168,7 @@ class AudioTests(unittest.TestCase):
             shutil.rmtree(d)
 
 
-FIELDS = ("ranch", "beach", "forest")
+FIELDS = ("ranch", "beach", "forest", "snow", "space")
 
 
 def load_field(name):
@@ -248,6 +249,34 @@ class LayoutTests(unittest.TestCase):
             for k in ("skyTop", "skyHorizon", "skyBottom", "fog", "sun", "ambientSky", "ambientEquator", "ambientGround"):
                 self.assertRegex(env[k], r"^#[0-9a-fA-F]{6}$", f"{name}: {k}")
             self.assertLess(env["fogStart"], env["fogEnd"], name)
+            self.assertIn(env.get("particles", ""), ("", "snow", "motes"), name)
+            self.assertGreaterEqual(env.get("particleRate", 0), 0, name)
+            self.assertLessEqual(env.get("particleRate", 0), 300, f"{name}: ふる物が おおすぎる（おもくなる）")
+            self.assertTrue(0 <= env.get("stars", 0) <= 1, name)
+
+    def test_pond_drinks_ring_the_pond(self):
+        """池・温泉・星の いずみ の 水のみ場は、水の ふちを かこむ 輪"""
+        for name, lay in self.layouts.items():
+            pond = lay.get("pond")
+            if not pond or pond.get("r", 0) <= 0 or water_z(lay, 0.0) is not None:
+                continue
+            drinks = [p for p in lay["pois"] if p["type"] == "drink"]
+            self.assertTrue(any(math.hypot(p["x"] - pond["x"], p["z"] - pond["z"]) < 0.5 and pond["r"] < p["r"] < pond["r"] + 1.6 for p in drinks),
+                            f"{name}: 池の まわりに 水のみ場が ない")
+
+    def test_fields_are_big_enough_for_many_creatures(self):
+        """200 ぴき でも ゆったり（遊ぶ所の 広さ と、ダンスの 輪が おさまる）"""
+        for name, lay in self.layouts.items():
+            R = lay["playRadius"]
+            self.assertGreaterEqual(R, 20.0, name)
+            self.assertGreaterEqual(math.pi * R * R / 200, 6.0, f"{name}: 1 ぴき あたりの 広さが せまい")
+            st = lay["stage"]
+            # ダンスの 輪（CreatureDirector.DanceParty：さいしょ 8、つぎから 4 ずつ ふえる、輪の はば 1.4）
+            left, ring, inner = 200, 0, st["r"] + 0.6
+            while left > 0:
+                left -= 8 + ring * 4
+                ring += 1
+            self.assertLess(inner + (ring - 1) * 1.4, R, f"{name}: ダンスの 輪が 遊ぶ所から はみ出る")
 
 
 class CheckBuildTests(unittest.TestCase):

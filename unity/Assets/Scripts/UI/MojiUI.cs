@@ -244,21 +244,27 @@ namespace Mojimoji
             row.style.marginTop = 20;
             row.style.flexWrap = Wrap.Wrap;
             row.style.justifyContent = Justify.Center;
-            float cardW = Portrait ? 300 : 250;
+            // ひろい よこ長は 1 れつ。せまい画面（たて長・4:3・正方形）は 3 こ ずつ（名前が きれない 大きさの まま）
+            int count = FieldRegistry.All.Count;
+            float oneRow = (Size.x * 0.9f - 100f) / count - 20f;
+            bool rows = Portrait || oneRow < 240f;
+            float cardW = rows ? 250f : Mathf.Min(250f, oneRow);
+            float cardH = rows ? 220f : 280f;
+            if (rows) row.style.maxWidth = 3 * (cardW + 20f) + 4f;
             foreach (var f in FieldRegistry.All)
             {
                 var info = f;
                 var card = Ui.Box("btn");
                 card.style.width = cardW;
-                card.style.height = Portrait ? 250 : 300;
-                Ui.Margin(card, 12);
+                card.style.height = cardH;
+                Ui.Margin(card, 10);
                 card.style.flexDirection = FlexDirection.Column;
                 card.style.backgroundColor = info.Ready ? info.Color : Ui.Lighter(info.Color, 0.55f);
                 Ui.SetSelected(card, info.Id == App.Settings.fieldId);
-                var big = Ui.Text(info.Emoji, Portrait ? 90 : 110, Color.white);
+                var big = Ui.Text(info.Emoji, rows ? 84 : 100, Color.white);
                 big.style.unityTextAlign = TextAnchor.MiddleCenter;
                 card.Add(big);
-                card.Add(Ui.Text(info.Name, 38, Color.white));
+                card.Add(Ui.Text(info.Name, 34, Color.white));
                 if (!info.Ready)
                 {
                     var soon = Ui.Text("じゅんびちゅう", 24, Color.white);

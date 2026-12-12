@@ -102,6 +102,13 @@ namespace Mojimoji
             Distance = Mathf.Clamp(Distance * k, MinDistance, MaxDistance);
         }
 
+        /// <summary>フィールドの 大きさに あわせて、見る所の はんい と ひける きょり を きめる</summary>
+        public void FitField(float playRadius)
+        {
+            TargetRadius = playRadius + 6f;
+            MaxDistance = Mathf.Max(48f, playRadius * 2.6f);
+        }
+
         public void Focus(Vector3 point, float distance)
         {
             Target = point;

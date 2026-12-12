@@ -84,7 +84,7 @@ namespace Mojimoji
                 // たて長の画面では、4 文字が おさまるように うしろへ
                 float aspect = cam.Cam != null ? cam.Cam.aspect : 1.6f;
                 cam.Distance = 12.5f * Mathf.Max(1f, 1.25f / Mathf.Max(0.3f, aspect));
-                cam.MaxDistance = Mathf.Max(48f, cam.Distance);
+                cam.MaxDistance = Mathf.Max(cam.MaxDistance, cam.Distance);
             }
             Place(Time.deltaTime);
         }

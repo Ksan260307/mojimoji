@@ -30,6 +30,7 @@ namespace Mojimoji
                 _sky.SetColor("_Top", top);
                 _sky.SetColor("_Horizon", horizon);
                 _sky.SetColor("_Bottom", bottom);
+                _sky.SetFloat("_Stars", Mathf.Clamp01(env.stars));
                 RenderSettings.skybox = _sky;
             }
 

@@ -84,8 +84,8 @@ def main():
     wa = [wcol.data[i].color[3] for i in range(len(wcol.data))]
     check(max(wa) > 0.9 and min(wa) < 0.1, "池の深さ")
     # 地面の道の色：門から広場へ
-    p = kit.path_dist(layout, 0.0, -10.0)
-    check(p < 0.5, "道が門から広場へ のびている")
+    for x, z in ((0.0, -25.0), (0.4, -8.0)):
+        check(kit.path_dist(layout, x, z) < 0.5, f"道が門から広場へ のびている ({x}, {z})")
     # 座標：Unity の座標 -> 設計の座標
     check(tuple(mc.U(1, 2, 3)) == (1, 3, 2), "U()")
 

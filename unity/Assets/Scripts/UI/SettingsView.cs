@@ -151,9 +151,9 @@ namespace Mojimoji
             // まきば
             Section("まきば");
             Toggle("もじが じぶんで がったいする", s.autoMerge, v => s.autoMerge = v);
-            int[] counts = { 20, 40, 60 };
+            int[] counts = AppSettings.FieldCounts;
             int ci = System.Array.IndexOf(counts, s.maxOnField);
-            Segments("まきばに でる かず", new[] { "20", "40", "60" }, ci < 0 ? 1 : ci, i =>
+            Segments("まきばに でる かず", counts.Select(c => c.ToString()).ToArray(), ci < 0 ? 1 : ci, i =>
             {
                 s.maxOnField = counts[i];
                 App.Director.SyncWithRecords(App.Records, s.maxOnField);

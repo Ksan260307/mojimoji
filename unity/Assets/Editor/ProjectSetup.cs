@@ -134,7 +134,7 @@ namespace Mojimoji.EditorTools
             I("m_MainLightShadowmapResolution", 2048);
             I("m_AdditionalLightsRenderingMode", 0);
             B("m_AdditionalLightShadowsSupported", false);
-            F("m_ShadowDistance", 55f);
+            F("m_ShadowDistance", 72f);
             I("m_ShadowCascadeCount", 1);
             F("m_ShadowDepthBias", 1.0f);
             F("m_ShadowNormalBias", 0.8f);
@@ -267,10 +267,17 @@ namespace Mojimoji.EditorTools
                 m.SetFloat("_ShadowThreshold", 0.35f);
                 Keyword(m, "_WIND", "_Wind", false);
             });
+            a.glow = Mat("M_Glow", "Mojimoji/Toon", m =>
+            {
+                m.SetFloat("_OutlineWidth", 0.4f);
+                m.SetFloat("_RimStrength", 0.35f);
+                Keyword(m, "_WIND", "_Wind", false);
+                Keyword(m, "_GLOW", "_Glow", true);
+            });
             a.water = Mat("M_Water", "Mojimoji/Water", m => { });
             a.unlit = Mat("M_Unlit", "Mojimoji/Unlit", m => { });
             a.sky = Mat("M_Sky", "Mojimoji/Sky", m => { });
-            foreach (var mat in new[] { a.toon, a.toonWind, a.toonFlat, a.cloud, a.creature, a.parts }) mat.enableInstancing = true;
+            foreach (var mat in new[] { a.toon, a.toonWind, a.toonFlat, a.cloud, a.creature, a.parts, a.glow }) mat.enableInstancing = true;
 
             a.models.Clear();
             foreach (var guid in AssetDatabase.FindAssets("t:Model", new[] { Models }))

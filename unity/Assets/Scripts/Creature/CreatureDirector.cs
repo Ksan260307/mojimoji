@@ -127,7 +127,7 @@ namespace Mojimoji
                 Cam.Focus(at + Vector3.up * 0.6f, 9f);
             }
             // 牧場がいっぱいなら、いちばん古い もじっこ は こやで やすむ
-            int max = App != null ? App.Settings.maxOnField : 40;
+            int max = App != null ? App.Settings.maxOnField : 100;
             while (Creatures.Count > max)
             {
                 var oldest = Creatures.Where(x => x != c).OrderBy(x => x.Record.createdAt).FirstOrDefault();
@@ -282,18 +282,44 @@ namespace Mojimoji
 
         public void Notify(string text, MojiCreature focus = null) => Toast?.Invoke(text, focus);
 
+        // 場所の ひかえ（1 フレームに 1 回。200 ぴき でも transform を なんども よまない）
+        Vector3[] _pos = new Vector3[0];
+        float[] _rad = new float[0];
+        int _posFrame = -1, _posCount = -1;
+
+        void CachePositions()
+        {
+            int n = Creatures.Count;
+            if (_posFrame == Time.frameCount && _posCount == n) return;
+            _posFrame = Time.frameCount;
+            _posCount = n;
+            if (_pos.Length < n)
+            {
+                _pos = new Vector3[Mathf.NextPowerOfTwo(n)];
+                _rad = new float[_pos.Length];
+            }
+            for (int i = 0; i < n; i++)
+            {
+                var c = Creatures[i];
+                _pos[i] = c != null ? c.transform.position : new Vector3(1e6f, 0, 1e6f);
+                _rad[i] = c != null ? c.Radius : 0f;
+            }
+        }
+
         public Vector3 Separation(MojiCreature me)
         {
+            CachePositions();
             var push = Vector3.zero;
             var p = me.transform.position;
-            foreach (var o in Creatures)
+            for (int i = 0; i < _posCount; i++)
             {
-                if (o == me) continue;
-                var d = p - o.transform.position;
-                d.y = 0;
-                float m = d.magnitude;
-                float min = me.Radius + o.Radius + 0.15f;
-                if (m < min && m > 1e-4f) push += d / m * (1f - m / min) * 1.5f;
+                if (Creatures[i] == me) continue;
+                float dx = p.x - _pos[i].x, dz = p.z - _pos[i].z;
+                float min = me.Radius + _rad[i] + 0.15f;
+                float m2 = dx * dx + dz * dz;
+                if (m2 >= min * min || m2 < 1e-8f) continue;
+                float m = Mathf.Sqrt(m2);
+                push += new Vector3(dx, 0, dz) * ((1f - m / min) * 1.5f / m);
             }
             return push;
         }
@@ -764,7 +790,8 @@ namespace Mojimoji
                 cap += 4;
             }
             int inRing = Mathf.Min(cap, _members.Count - (i - idx));
-            float radius = 3.6f + ring * 1.4f;
+            var st = Director.Field.Layout != null ? Director.Field.Layout.stage : null;
+            float radius = (st != null && st.r > 0 ? st.r : 3f) + 0.6f + ring * 1.4f;
             float beat = Mathf.Max(0f, Beat);
             float angle = idx * Mathf.PI * 2f / Mathf.Max(1, inRing) + beat * 0.05f * (ring % 2 == 0 ? 1 : -1);
             var spot = _center + new Vector3(Mathf.Sin(angle), 0, Mathf.Cos(angle)) * radius;

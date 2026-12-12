@@ -143,12 +143,14 @@ namespace Mojimoji
         public bool speech = true;
         public bool autoMerge = true;
         public bool showPercent = true;
-        public int maxOnField = 40;
+        public int maxOnField = 100;
         public string fieldId = "ranch";
         public string lastAuthorId;
         public List<AuthorInfo> authors = new List<AuthorInfo>();
 
         public static readonly float[] ThresholdChoices = { 0.2f, 0.3f, 0.45f };
+        /// <summary>まきばに でる かず の えらびかた（のこりは こやで おやすみ）</summary>
+        public static readonly int[] FieldCounts = { 50, 100, 150, 200 };
         public static readonly float[] VoiceGains = { 0.6f, 1f, 1.6f, 2.4f };
         public static readonly string[] VoiceLabels = { "ちいさめ", "ふつう", "おおきい", "とても おおきい" };
         public float VoiceGain => VoiceGains[Mathf.Clamp(voiceVolume, 0, VoiceGains.Length - 1)];
@@ -169,8 +171,18 @@ namespace Mojimoji
             templateAlpha = Mathf.Clamp01(templateAlpha);
             kanjiLevel = Mathf.Clamp(kanjiLevel, 0, 2);
             voiceVolume = Mathf.Clamp(voiceVolume, 0, VoiceGains.Length - 1);
-            maxOnField = Mathf.Clamp(maxOnField, 5, 80);
+            // まえの えらびかた（20・40・60）は、ふえた ぶん 2.5 ばい（50・100・150）に
+            if (maxOnField == 20 || maxOnField == 40 || maxOnField == 60) maxOnField = maxOnField * 5 / 2;
+            maxOnField = SnapFieldCount(maxOnField);
             if (string.IsNullOrEmpty(fieldId)) fieldId = "ranch";
+        }
+
+        /// <summary>えらびかた の どれかに そろえる（あいだの 数は 1 つ 上へ）</summary>
+        public static int SnapFieldCount(int n)
+        {
+            foreach (var c in FieldCounts)
+                if (n <= c) return c;
+            return FieldCounts[FieldCounts.Length - 1];
         }
 
         public string NewAuthorId()

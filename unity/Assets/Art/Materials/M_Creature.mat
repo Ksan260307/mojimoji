@@ -27,6 +27,7 @@ Material:
     m_Ints: []
     m_Floats:
     - _Cull: 2
+    - _Glow: 0
     - _OutlineSmoothNormals: 0
     - _OutlineWidth: 0.5
     - _RimStrength: 0.45

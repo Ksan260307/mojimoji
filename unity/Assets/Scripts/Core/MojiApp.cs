@@ -59,13 +59,13 @@ namespace Mojimoji
             Assets = MojiAssets.Load();
             Demo = string.IsNullOrEmpty(StoreRootOverride) && IsDemoUrl(Application.absoluteURL);
             string root = !string.IsNullOrEmpty(StoreRootOverride) ? StoreRootOverride
-                : Demo ? System.IO.Path.Combine(Application.persistentDataPath, "mojimoji_demo") : null;
+                : Demo ? System.IO.Path.Combine(Application.persistentDataPath, DemoFolder(DemoCount(Application.absoluteURL))) : null;
             Store = new SaveStore(root);
             Settings = Store.LoadSettings();
             Records = Store.LoadAll();
             MojiCatalog.EnsureLoaded();
             GlyphLibrary.EnsureLoaded();
-            if (Demo && Records.Count == 0) SeedDemo();
+            if (Demo && Records.Count == 0) SeedDemo(DemoCount(Application.absoluteURL));
 
             Audio = gameObject.GetComponent<AudioService>() ?? gameObject.AddComponent<AudioService>();
             Audio.Init(Assets);
@@ -197,7 +197,7 @@ namespace Mojimoji
             if (UnityEngine.Rendering.GraphicsSettings.currentRenderPipeline is UniversalRenderPipelineAsset urp)
             {
                 urp.msaaSampleCount = 2;
-                urp.shadowDistance = 40f;
+                urp.shadowDistance = 52f;
                 urp.renderScale = 0.9f;
             }
         }
@@ -213,18 +213,42 @@ namespace Mojimoji
             return false;
         }
 
+        public const int DemoDefault = 20;
+        public const int DemoMax = 300;
+
+        /// <summary>?demo=150 のように 数を かくと、その数の 見本を 入れる（ためしに いっぱい ならべる）。数が ないときは 20</summary>
+        public static int DemoCount(string url)
+        {
+            if (string.IsNullOrEmpty(url)) return DemoDefault;
+            int q = url.IndexOf('?');
+            if (q < 0) return DemoDefault;
+            foreach (var part in url.Substring(q + 1).Split('&', '#'))
+                if (part.StartsWith("demo=") && int.TryParse(part.Substring(5), out int n) && n > 1)
+                    return Mathf.Clamp(n, 1, DemoMax);
+            return DemoDefault;
+        }
+
+        /// <summary>見本の数ごとに、べつの 保存先（ふつうの 20 は いままでと おなじ）</summary>
+        public static string DemoFolder(int count) => count == DemoDefault ? "mojimoji_demo" : "mojimoji_demo_" + count;
+
         /// <summary>見本の もじっこ（お手本をなぞった線で）。デモの保存先にだけ入れる</summary>
-        public void SeedDemo()
+        public void SeedDemo(int count = DemoDefault)
         {
             var demoAuthors = new[] { new AuthorInfo { id = "a1", name = "けんた", color = 0 }, new AuthorInfo { id = "a2", name = "ゆい", color = 1 } };
             Settings.authors = new List<AuthorInfo>(demoAuthors);
             Settings.kanjiLevel = 2;
             Settings.EnsureDefaults();
             SaveSettings();
-            string[] chars = { "あ", "い", "ぬ", "ね", "こ", "の", "ふ", "し", "木", "木", "日", "月", "山", "A", "S", "1", "8", "ー", "か", "゛" };
+            var chars = new List<string> { "あ", "い", "ぬ", "ね", "こ", "の", "ふ", "し", "木", "木", "日", "月", "山", "A", "S", "1", "8", "ー", "か", "゛" };
+            // もっと ほしいときは、カタログから じゅんばんに（ひらがな・カタカナ・ABC・数字・漢字）
+            var more = MojiCatalog.All.Where(e => MojiCatalog.IsUnlocked(e.Category, 2) && !chars.Contains(e.Char)).ToList();
+            for (int k = 0; chars.Count < count && more.Count > 0; k++) chars.Add(more[(k * 7) % more.Count].Char);
+            if (chars.Count > count) chars.RemoveRange(count, chars.Count - count);
+            if (count > DemoDefault) Settings.maxOnField = AppSettings.SnapFieldCount(count);
+            SaveSettings();
             var rnd = new System.Random(7);
             long now = MojiRecord.NowMs();
-            for (int i = 0; i < chars.Length; i++)
+            for (int i = 0; i < chars.Count; i++)
             {
                 var e = MojiCatalog.Find(chars[i]);
                 if (e == null) continue;
@@ -232,7 +256,7 @@ namespace Mojimoji
                 var d = SkeletonTracer.IdealDrawing(e.Char, color, PenPalette.Widths[rnd.Next(3)]);
                 var a = demoAuthors[i % 2];
                 var r = MojiRecord.Create(e.Char, e.Category, e.Reading, d, 0.6f + (float)rnd.NextDouble() * 0.38f, a.id, a.name);
-                r.createdAt = now - (chars.Length - i) * 3600000L * 7;
+                r.createdAt = now - (chars.Count - i) * 3600000L * 7;
                 r.seed = rnd.Next(1, int.MaxValue);
                 Store.Save(r);
                 Records.Add(r);
@@ -248,6 +272,7 @@ namespace Mojimoji
             Field = FieldBuilder.Build(layout, Assets, _world);
             FieldEnvironment.Apply(layout.env, Assets.sky);
             var c = layout.camera;
+            Cam.FitField(layout.playRadius);
             Cam.SetHome(new Vector3(c.x, 0.5f, c.z), c.yaw, c.pitch, c.dist);
             if (Director != null) Director.Field = Field;
         }

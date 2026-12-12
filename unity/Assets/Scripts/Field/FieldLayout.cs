@@ -140,6 +140,12 @@ namespace Mojimoji
         public string sun = "#fff2db";
         public float sunIntensity = 1.35f, sunPitch = 50f, sunYaw = -32f;
         public string ambientSky = "#b8d6fa", ambientEquator = "#b8cca8", ambientGround = "#6b7557";
+        /// <summary>空の 星（0 = なし、1 = いっぱい）</summary>
+        public float stars;
+        /// <summary>空から ふる物："snow"（雪）・"motes"（ふわふわ 光のつぶ）・""（なし）</summary>
+        public string particles = "";
+        /// <summary>1 びょうに ふる 数（スマホでは はんぶん）</summary>
+        public float particleRate;
 
         public static Color Hex(string h, Color fallback)
         {
@@ -193,7 +199,8 @@ namespace Mojimoji
             new Info { Id = "ranch", Name = "ぼくじょう", Ready = true, Color = new Color32(0x8f, 0xd4, 0x5e, 0xff), Emoji = "牧" },
             new Info { Id = "beach", Name = "うみべ", Ready = true, Color = new Color32(0x5c, 0xc4, 0xf0, 0xff), Emoji = "海" },
             new Info { Id = "forest", Name = "もり", Ready = true, Color = new Color32(0x4f, 0xa8, 0x5c, 0xff), Emoji = "森" },
-            new Info { Id = "space", Name = "うちゅう", Ready = false, Color = new Color32(0x6e, 0x5c, 0xc8, 0xff), Emoji = "星" },
+            new Info { Id = "snow", Name = "ゆきやま", Ready = true, Color = new Color32(0x7f, 0xa6, 0xe6, 0xff), Emoji = "雪" },
+            new Info { Id = "space", Name = "うちゅう", Ready = true, Color = new Color32(0x6e, 0x5c, 0xc8, 0xff), Emoji = "星" },
         };
 
         public static Info Find(string id)

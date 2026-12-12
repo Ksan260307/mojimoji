@@ -10,7 +10,8 @@ using UnityEngine.UIElements;
 namespace Mojimoji.Tests
 {
     /// <summary>
-    /// 画面の はみ出し・重なりの チェック（スマホ・iPad・PC の たて・よこ）。
+    /// 画面の はみ出し・重なりの チェック（小さな スマホ〜大きな スマホ・おりたたみ・iPad（Split View / Slide Over も）・PC（正方形〜32:9）の たて・よこ。
+    /// ノッチ・ホームバー（セーフエリア）の ある スマホも）。
     /// アプリの UI を、その画面の大きさ（みじかい辺 = 1000）の わくの中に 組み立てて、
     /// ボタン・タイル・パネル・紙 が わくの外に はみ出していないか、ボタンの文字が ボタンから はみ出していないか、
     /// 牧場の画面の ボタンどうしが 重なっていないか を 調べる。
@@ -20,14 +21,30 @@ namespace Mojimoji.Tests
         string _root;
         MojiApp _app;
 
-        static readonly (string name, Vector2 size)[] Screens =
+        // 画面の 形（みじかい辺 = 1000 に そろえた 大きさ）と、セーフエリア（左・上・右・下 の 割合）
+        static readonly (string name, Vector2 size, Vector4 safe)[] Screens =
         {
-            ("スマホ たて", new Vector2(1000, 2164)),
-            ("スマホ よこ", new Vector2(2164, 1000)),
-            ("iPad たて", new Vector2(1000, 1333)),
-            ("iPad よこ", new Vector2(1333, 1000)),
-            ("PC 16:9", new Vector2(1778, 1000)),
-            ("PC 16:10", new Vector2(1600, 1000)),
+            ("iPhone 14 たて（ノッチ）", new Vector2(1000, 2164), new Vector4(0f, 0.056f, 0f, 0.04f)),
+            ("iPhone 14 よこ（ノッチ）", new Vector2(2164, 1000), new Vector4(0.05f, 0f, 0.05f, 0.05f)),
+            ("iPhone SE たて", new Vector2(1000, 1779), Vector4.zero),
+            ("iPhone SE よこ", new Vector2(1779, 1000), Vector4.zero),
+            ("Android たて", new Vector2(1000, 2056), new Vector4(0f, 0.03f, 0f, 0.02f)),
+            ("Android よこ", new Vector2(2056, 1000), new Vector4(0.03f, 0f, 0f, 0f)),
+            ("おりたたみ スマホ", new Vector2(1000, 1201), Vector4.zero),
+            ("iPad mini たて", new Vector2(1000, 1523), new Vector4(0f, 0.02f, 0f, 0.015f)),
+            ("iPad mini よこ", new Vector2(1523, 1000), new Vector4(0f, 0.03f, 0f, 0.02f)),
+            ("iPad たて", new Vector2(1000, 1333), Vector4.zero),
+            ("iPad よこ", new Vector2(1333, 1000), Vector4.zero),
+            ("iPad 10 たて", new Vector2(1000, 1439), Vector4.zero),
+            ("iPad 10 よこ", new Vector2(1439, 1000), Vector4.zero),
+            ("iPad Split View", new Vector2(1000, 1510), Vector4.zero),
+            ("iPad Slide Over", new Vector2(1000, 3200), Vector4.zero),
+            ("PC 16:9", new Vector2(1778, 1000), Vector4.zero),
+            ("PC 16:10", new Vector2(1600, 1000), Vector4.zero),
+            ("PC 5:4", new Vector2(1250, 1000), Vector4.zero),
+            ("PC まどが 正方形", new Vector2(1000, 1000), Vector4.zero),
+            ("PC 21:9", new Vector2(2370, 1000), Vector4.zero),
+            ("PC 32:9", new Vector2(3555, 1000), Vector4.zero),
         };
 
         [UnitySetUp]
@@ -72,7 +89,7 @@ namespace Mojimoji.Tests
         public IEnumerator EveryScreenFitsOnPhonesTabletsAndPCs()
         {
             var problems = new List<string>();
-            foreach (var (name, size) in Screens)
+            foreach (var (name, size, safe) in Screens)
             {
                 var frame = new VisualElement { name = "fit-frame" };
                 frame.style.position = Position.Absolute;
@@ -83,14 +100,16 @@ namespace Mojimoji.Tests
                 _app.Document.rootVisualElement.Add(frame);
                 var ui = new MojiUI(_app, frame);
                 yield return null;
+                ui.SetSafeArea(safe.x, safe.y, safe.z, safe.w);
                 yield return null;
+                var safeRect = Rect.MinMaxRect(safe.x * size.x, safe.y * size.y, size.x * (1 - safe.z), size.y * (1 - safe.w));
 
                 IEnumerator Check(string scene, bool hud = false)
                 {
                     yield return null;
                     yield return null;
                     yield return null;
-                    problems.AddRange(Inspect(frame, $"{name} / {scene}", hud ? ui.HudLayer : null));
+                    problems.AddRange(Inspect(frame, $"{name} / {scene}", hud ? ui.HudLayer : null, safeRect));
                 }
 
                 // 牧場
@@ -140,6 +159,43 @@ namespace Mojimoji.Tests
             Assert.IsEmpty(problems, string.Join("\n", problems.Take(40)));
         }
 
+        [UnityTest]
+        public IEnumerator FieldScreenFitsWithTwoHundredCreaturesOnEveryField()
+        {
+            _app.SeedDemo(200);
+            _app.Director.SyncWithRecords(_app.Records, _app.Settings.maxOnField);
+            yield return null;
+            Assert.AreEqual(200, _app.Director.Creatures.Count);
+            var problems = new List<string>();
+            foreach (var field in FieldRegistry.All.Select(f => f.Id))
+            {
+                _app.ChangeField(field);
+                yield return null;
+                foreach (var (name, size, safe) in Screens.Where((s, i) => i % 3 == 0))
+                {
+                    var frame = new VisualElement { name = "fit-frame" };
+                    frame.style.position = Position.Absolute;
+                    frame.style.left = 0;
+                    frame.style.top = 0;
+                    frame.style.width = size.x;
+                    frame.style.height = size.y;
+                    _app.Document.rootVisualElement.Add(frame);
+                    var ui = new MojiUI(_app, frame);
+                    yield return null;
+                    ui.SetSafeArea(safe.x, safe.y, safe.z, safe.w);
+                    var safeRect = Rect.MinMaxRect(safe.x * size.x, safe.y * size.y, size.x * (1 - safe.z), size.y * (1 - safe.w));
+                    for (int k = 0; k < 3; k++) yield return null;
+                    problems.AddRange(Inspect(frame, $"{field} {name} / まきば 200", ui.HudLayer, safeRect));
+                    ui.OpenFieldSelect();
+                    for (int k = 0; k < 3; k++) yield return null;
+                    problems.AddRange(Inspect(frame, $"{field} {name} / フィールド えらび", null, safeRect));
+                    ui.CloseModal();
+                    frame.RemoveFromHierarchy();
+                }
+            }
+            Assert.IsEmpty(problems, string.Join("\n", problems.Take(40)));
+        }
+
         static bool Visible(VisualElement e, VisualElement top)
         {
             for (var x = e; x != null && x != top.parent; x = x.parent)
@@ -157,9 +213,11 @@ namespace Mojimoji.Tests
             return false;
         }
 
-        static IEnumerable<string> Inspect(VisualElement frame, string where, VisualElement hudLayer)
+        static IEnumerable<string> Inspect(VisualElement frame, string where, VisualElement hudLayer, Rect safe)
         {
-            var box = frame.worldBound;
+            // セーフエリアの 中（ノッチ・ホームバーに かからない）
+            var fw = frame.worldBound;
+            var box = new Rect(fw.x + safe.x, fw.y + safe.y, safe.width, safe.height);
             const float tol = 2f;
             var items = frame.Query<VisualElement>().Where(x =>
                 (x.ClassListContains("btn") || x.ClassListContains("tile") || x.ClassListContains("panel") || x is DrawingCanvas || x.ClassListContains("toast"))
@@ -198,6 +256,19 @@ namespace Mojimoji.Tests
                     if (lb.xMin < bb.xMin - tol || lb.xMax > bb.xMax + tol || need.x > lb.width + 4f)
                         yield return $"{where}: 文字が はみ出し 「{l.text}」 {lb} / ボタン {bb} / ひつよう {need.x:0}";
                 }
+            }
+            // 1 行の 文字（おりかえさない 文字）は、入れものから はみださない
+            foreach (var l in frame.Query<Label>().ToList())
+            {
+                if (!Visible(l, frame) || string.IsNullOrEmpty(l.text) || InScroll(l, frame)) continue;
+                if (l.resolvedStyle.whiteSpace != WhiteSpace.NoWrap || l.parent == null) continue;
+                var lb = l.worldBound;
+                if (lb.width < 1) continue;
+                var need = l.MeasureTextSize(l.text, 0, VisualElement.MeasureMode.Undefined, 0, VisualElement.MeasureMode.Undefined);
+                if (need.x > lb.width + 6f)
+                    yield return $"{where}: 文字が きれる 「{l.text}」 はば {lb.width:0} / ひつよう {need.x:0}";
+                else if (lb.xMin < box.xMin - tol || lb.xMax > box.xMax + tol)
+                    yield return $"{where}: 文字が 画面から はみ出し 「{l.text}」 {lb}";
             }
             // 牧場の ボタンどうしの 重なり
             if (hudLayer != null)

@@ -25,6 +25,7 @@ Material:
     m_TexEnvs: []
     m_Ints: []
     m_Floats:
+    - _Stars: 0
     - _SunSize: 0.03
     m_Colors:
     - _Bottom: {r: 0.72, g: 0.86, b: 0.95, a: 1}
